@@ -22,6 +22,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
 
+    // ---- liveness probe: no DB, no auth, cheap enough to ping every few minutes ----
+    Route::get('health', fn () => response()->json(['data' => ['status' => 'ok', 'time' => now()->toIso8601String()]]));
+
     // ---- public landing page: aggregate totals only ----
     Route::get('public/stats', [ReportController::class, 'publicStats'])->middleware('throttle:api');
 
