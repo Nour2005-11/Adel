@@ -5,6 +5,7 @@
    with live data from the Laravel API, so every page keeps reading the same
    exports. All records are synthetic (SRS §2.6).
    ========================================================================== */
+import { getLang } from "./i18n.js";
 
 export const DEMO_PASSWORD = "demo1234";
 
@@ -44,7 +45,11 @@ export const ORGS = [
   { id: "org-taaruf", name: "مؤسسة التعاون", nameEn: "Taawon", type: "local_ngo", status: "inactive", createdAt: "2026-04-02", users: 7, color: "#7a8f92" },
 ];
 
-export const orgName = (id) => ORGS.find((o) => o.id === id)?.name || "—";
+export const orgName = (id) => {
+  const o = ORGS.find((x) => x.id === id);
+  if (!o) return "—";
+  return getLang() === "en" ? o.nameEn || o.name : o.name;
+};
 
 /* --------------------------------- Regions ------------------------------- */
 export const REGIONS = [
@@ -58,7 +63,11 @@ export const REGIONS = [
   { id: "hebron", name: "الخليل", nameEn: "Hebron", level: 1, parent: null, households: 6940, served: 5210, target: 80, boundary: true },
 ];
 
-export const regionName = (id) => REGIONS.find((r) => r.id === id)?.name || "—";
+export const regionName = (id) => {
+  const r = REGIONS.find((x) => x.id === id);
+  if (!r) return "—";
+  return getLang() === "en" ? r.nameEn || r.name : r.name;
+};
 export const coverageOf = (r) => (r && r.households ? Math.round((r.served / r.households) * 100) : 0);
 export const coverageBand = (pct) => (pct >= 80 ? "good" : pct >= 60 ? "medium" : "critical");
 
@@ -544,7 +553,7 @@ export function sessionUser() {
 
 /* ------------------------------- Formatting ------------------------------ */
 export const fmtNum = (n) => new Intl.NumberFormat("en-US").format(n);
-export const fmtDate = (iso, lang = "ar") => {
+export const fmtDate = (iso, lang = getLang()) => {
   if (!iso) return "—";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
@@ -552,7 +561,7 @@ export const fmtDate = (iso, lang = "ar") => {
     day: "2-digit", month: "short", year: "numeric", numberingSystem: "latn",
   }).format(d);
 };
-export const fmtDateTime = (iso, lang = "ar") => {
+export const fmtDateTime = (iso, lang = getLang()) => {
   if (!iso) return "—";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;

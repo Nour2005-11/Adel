@@ -854,6 +854,34 @@ const DICT = {
   "scope.region": ["مناطقك المخصّصة", "Your assigned regions"],
   "scope.site": ["مواقع التوزيع", "Distribution sites"],
   "scope.aggregated": ["بيانات مجمّعة", "Aggregated data"],
+  /* Loading / error states */
+  "state.loading": ["جارٍ تحميل البيانات…", "Loading data…"],
+  "state.loadErrorTitle": ["تعذّر تحميل البيانات", "Could not load data"],
+
+  /* Audit detail keys */
+  "detail.region": ["المنطقة", "Region"],
+  "detail.members": ["الأفراد", "Members"],
+  "detail.file": ["الملف", "File"],
+  "detail.type": ["النوع", "Type"],
+  "detail.qty": ["الكمية", "Quantity"],
+  "detail.warn": ["تجاوز تحذير", "Warning overridden"],
+  "detail.missed": ["متغيّب", "Missed"],
+  "detail.period": ["الفترة", "Period"],
+  "detail.org": ["المؤسسة", "Organisation"],
+  "detail.housing": ["السكن", "Shelter"],
+  /* Audit actions */
+  "auditAction.create": ["تسجيل أسرة جديدة", "New household registered"],
+  "auditAction.merge": ["دمج سجلين", "Records merged"],
+  "auditAction.override": ["تجاوز مؤشر الأولوية", "Priority overridden"],
+  "auditAction.update_weights": ["تحديث أوزان الأولوية", "Priority weights updated"],
+  "auditAction.confirm_receipt": ["تسجيل تسليم مساعدة", "Aid delivery recorded"],
+  "auditAction.cancel_aid": ["إلغاء سجل مساعدة", "Aid record cancelled"],
+  "auditAction.invite": ["دعوة مستخدم", "User invited"],
+  "auditAction.export": ["تصدير تقرير", "Report exported"],
+  "auditAction.duplicate_flag": ["كشف تكرار محتمل", "Possible duplicate flagged"],
+  "auditAction.update": ["تحديث بيانات", "Record updated"],
+
+
 };
 
 /* ---------------------------------- State --------------------------------- */

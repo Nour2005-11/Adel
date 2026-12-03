@@ -1,9 +1,9 @@
 /* ==========================================================================
    S20 — Coverage map (schematic SVG map + accessible region list)
    ========================================================================== */
-import { t } from "../i18n.js";
+import { t, getLang } from "../i18n.js";
 import { icon, esc, badge, card, pageHead, qs, qsa, progressBar, donut, toast } from "../ui.js";
-import { REGIONS, MAP_SHAPES, coverageOf, coverageBand, fmtNum, AID_TYPES, ORGS, REPORT_ROWS, AID_MIX } from "../data.js";
+import { REGIONS, MAP_SHAPES, coverageOf, coverageBand, fmtNum, AID_TYPES, ORGS, REPORT_ROWS, AID_MIX, regionName } from "../data.js";
 
 const BAND_FILL = { good: "#2E7D32", medium: "#ED8C00", critical: "#C62828" };
 const BAND_PATTERN = { good: "pat-dots", medium: "pat-lines", critical: "pat-cross" };
@@ -31,10 +31,10 @@ function mapSvg(selected) {
       const path = MAP_SHAPES[r.id];
       if (!path) return "";
       return `<g class="map-region ${r.id === selected ? "is-selected" : ""}" data-region="${r.id}" tabindex="0" role="button"
-          aria-label="${r.name} — ${pct}%">
+          aria-label="${regionName(r.id)} — ${pct}%">
         <path d="${path}" fill="${BAND_FILL[band]}" filter="url(#mapShadow)" />
         <path d="${path}" fill="url(#${BAND_PATTERN[band]})" />
-        <title>${r.name} — ${pct}% (${fmtNum(r.served)}/${fmtNum(r.households)})</title>
+        <title>${regionName(r.id)} — ${pct}% (${fmtNum(r.served)}/${fmtNum(r.households)})</title>
       </g>`;
     }).join("")}
     ${REGIONS.filter((r) => MAP_SHAPES[r.id])
@@ -43,7 +43,7 @@ function mapSvg(selected) {
         const nums = path.match(/-?\d+(\.\d+)?/g).map(Number);
         const cx = nums.filter((_, i) => i % 2 === 0).reduce((a, b) => a + b, 0) / (nums.length / 2);
         const cy = nums.filter((_, i) => i % 2 === 1).reduce((a, b) => a + b, 0) / (nums.length / 2);
-        return `<text class="map-label" x="${cx.toFixed(0)}" y="${cy.toFixed(0)}" text-anchor="middle" fill="#fff" style="fill:#fff;font-size:13px;font-weight:700;paint-order:stroke;stroke:rgba(0,0,0,.25);stroke-width:3px">${r.name}</text>`;
+        return `<text class="map-label" x="${cx.toFixed(0)}" y="${cy.toFixed(0)}" text-anchor="middle" fill="#fff" style="fill:#fff;font-size:13px;font-weight:700;paint-order:stroke;stroke:rgba(0,0,0,.25);stroke-width:3px">${regionName(r.id)}</text>`;
       })
       .join("")}
   </svg>`;
@@ -59,8 +59,8 @@ function regionPanel(r) {
   return `<div>
     <div class="u-row u-row--between u-mb-4">
       <div>
-        <div style="font-size:var(--fs-xl);font-weight:700;color:var(--c-primary-ink)">${r.name}</div>
-        <div class="u-xs u-muted">${r.nameEn}</div>
+        <div style="font-size:var(--fs-xl);font-weight:700;color:var(--c-primary-ink)">${regionName(r.id)}</div>
+        <div class="u-xs u-muted">${getLang() === "en" ? r.name : r.nameEn}</div>
       </div>
       ${badge(`${pct}%`, band === "good" ? "success" : band === "medium" ? "warn" : "danger", true)}
     </div>
@@ -116,7 +116,7 @@ export function render(ctx) {
       const band = coverageBand(pct);
       return `<button class="tree__row ${r.id === region.id ? "" : ""}" data-pick="${r.id}" style="width:100%;text-align:start;${r.id === region.id ? "background:var(--c-primary-soft)" : ""}">
         <span class="u-grow">
-          <span class="tree__name">${r.name}</span>
+          <span class="tree__name">${regionName(r.id)}</span>
           <span class="u-xs u-muted" style="display:block">${t("cov.servedOf", { s: fmtNum(r.served), t: fmtNum(r.households) })}</span>
         </span>
         <span class="badge badge--${band === "good" ? "success" : band === "medium" ? "warn" : "danger"}">${pct}%</span>
@@ -159,7 +159,7 @@ export function render(ctx) {
       <div class="card__head">
         <div class="card__title">${icon("map")}${t("cov.mapTitle")}</div>
         <div class="u-row" style="gap:8px">
-          <span class="badge badge--danger">${worst.name} ${coverageOf(worst)}%</span>
+          <span class="badge badge--danger">${regionName(worst.id)} ${coverageOf(worst)}%</span>
           <span class="u-xs u-muted">${t("cov.legendCritical")}</span>
         </div>
       </div>
@@ -256,7 +256,7 @@ export function mount(root, ctx) {
     exportCsv(
       "adl-coverage.csv",
       [t("common.region"), t("common.registered"), t("common.served"), t("common.coverage")],
-      REGIONS.map((r) => [r.name, r.households, r.served, `${coverageOf(r)}%`])
+      REGIONS.map((r) => [regionName(r.id), r.households, r.served, `${coverageOf(r)}%`])
     );
     toast(t("common.exported"));
   });

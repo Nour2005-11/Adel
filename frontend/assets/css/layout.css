@@ -478,3 +478,65 @@
 .nav-item { padding: 6px 12px; }
 .sidebar__foot { padding: 10px; }
 .user-chip { padding: 6px; }
+
+/* --------------------------------------------------------------------------
+   Mobile header — keep the title readable and actions from crowding it
+   -------------------------------------------------------------------------- */
+@media (max-width: 767px) {
+  .topbar {
+    height: 58px;
+    flex: 0 0 58px;
+    padding: 0 12px;
+    gap: 8px;
+  }
+  .topbar > div:not(.topbar__actions) { min-width: 0; flex: 1 1 auto; }
+  .topbar__title {
+    font-size: 15px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .topbar__crumb {
+    font-size: 10.5px;
+    margin-top: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .topbar__actions { gap: 4px; flex: 0 0 auto; }
+  .topbar__actions .icon-btn { width: 36px; height: 36px; }
+  .topbar .avatar { display: none; }
+  #navToggle { margin-inline-end: 2px; }
+
+  .page-head { gap: 10px; margin-bottom: 14px; }
+  .page-head__title { font-size: 1.4rem; }
+  .page-head__desc { font-size: 12.5px; line-height: 1.55; }
+  .page-head__actions { width: 100%; }
+  .page-head__actions > * { flex: 0 1 auto; }
+
+  .segmented { width: 100%; }
+  .segmented button { flex: 1 1 0; font-size: 12px; padding: 0 6px; white-space: nowrap; }
+
+  .kpi { padding: 14px 16px; }
+  .kpi__value { font-size: 1.5rem; }
+  .kpi__icon { width: 30px; height: 30px; }
+  .kpi__icon svg { width: 16px; height: 16px; }
+  .kpi__label { font-size: 12px; }
+  .kpi__meta { font-size: 11px; }
+}
+
+/* Page header actions: one tidy row on phones (period switch + refresh) */
+@media (max-width: 767px) {
+  .page-head__actions { flex-wrap: nowrap; gap: 8px; }
+  .page-head__actions .segmented { flex: 1 1 auto; width: auto; min-width: 0; }
+  .page-head__actions [data-refresh],
+  .page-head__actions .btn--outline[data-refresh] {
+    width: 40px;
+    min-width: 40px;
+    padding: 0;
+    gap: 0;
+    font-size: 0;
+    justify-content: center;
+    flex: 0 0 40px;
+  }
+  .page-head__actions [data-refresh] svg { width: 16px; height: 16px; }
+}

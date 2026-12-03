@@ -199,7 +199,18 @@ let dashboardData = null;
 
 const LOADERS = {
   async lookups() {
-    const { data } = await api.get("/lookups");
+    // Lookups change rarely: reuse the last response for a few minutes so a
+    // reload does not pay for another round trip to a (sleeping) server.
+    const KEY = "adl.lookups";
+    let data = null;
+    try {
+      const cached = JSON.parse(sessionStorage.getItem(KEY) || "null");
+      if (cached && Date.now() - cached.at < 10 * 60 * 1000) data = cached.data;
+    } catch { /* ignore corrupt cache */ }
+    if (!data) {
+      ({ data } = await api.get("/lookups"));
+      try { sessionStorage.setItem(KEY, JSON.stringify({ at: Date.now(), data })); } catch { /* quota */ }
+    }
     fill(AID_TYPES, data.aidTypes.map((a) => ({ id: a.id, name: a.name, nameEn: a.nameEn, unit: a.unit, color: a.color, minIntervalDays: a.minIntervalDays })));
     if (!can("orgs")) fill(ORGS, data.organizations.map((o, i) => mapOrg({ ...o, type: "humanitarian", status: "active" }, i)));
   },
@@ -359,7 +370,7 @@ function rebuildReportRows() {
 /* What each screen needs (slices are cached until invalidated). */
 function slicesFor(path) {
   const base = ["lookups"];
-  if (path === "/dashboard") return [...base, "distributions", "households", "audit"];   // dashboard data: per period, below
+  if (path === "/dashboard") return [...base, "distributions", "audit"];   // the dashboard does not need the full household list   // dashboard data: per period, below
   if (path.startsWith("/households")) return [...base, "regions", "households", "aid"];
   if (path === "/aid") return [...base, "regions", "households", "aid"];
   if (path.startsWith("/distributions")) return [...base, "regions", "distributions", "households"];
@@ -393,17 +404,20 @@ export async function ensureFor(path, params = {}, query = {}) {
     resetData();
     firstLoad = false;
   }
-  for (const s of slicesFor(path)) {
-    if (loaded.has(s)) continue;
-    try {
-      await LOADERS[s]();
-      loaded.add(s);
-    } catch (e) {
-      if (e instanceof ApiError && (e.status === 401 || e.status === 0)) throw e;
-      console.warn(`[ADL] slice "${s}" not loaded:`, e.message);
-      loaded.add(s);
-    }
-  }
+  // Independent slices load in parallel: one round trip instead of five.
+  const pending = slicesFor(path).filter((s) => !loaded.has(s));
+  await Promise.all(
+    pending.map(async (s) => {
+      try {
+        await LOADERS[s]();
+        loaded.add(s);
+      } catch (e) {
+        if (e instanceof ApiError && (e.status === 401 || e.status === 0)) throw e;
+        console.warn(`[ADL] slice "${s}" not loaded:`, e.message);
+        loaded.add(s);
+      }
+    })
+  );
   // Fresh, route-specific data
   if (path === "/dashboard") {
     // KPIs, coverage summary and aid mix for the selected period (30 days / this month / this year).
@@ -464,6 +478,7 @@ export async function logout() {
   setTokens(null);
   setSession(null);
   resetData();
+  try { sessionStorage.removeItem("adl.lookups"); } catch { /* ignore */ }
 }
 
 /** Re-read the signed-in user (role / regions may have changed). */

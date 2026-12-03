@@ -694,3 +694,10 @@
 .dash-now .progress { margin-top: 4px; }
 .dash-now { text-align: start; align-items: stretch; }
 .dash-now .progress { width: 100%; }
+
+/* Chart stays legible on phones: scroll sideways instead of shrinking labels */
+@media (max-width: 767px) {
+  .chart-scroll { overflow-x: auto; margin: 0 -4px; padding-bottom: 4px; }
+  .chart-scroll .chart { min-width: 620px; }
+}
+.content > .u-grid > * { min-width: 0; }

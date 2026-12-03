@@ -340,6 +340,25 @@ function renderAppPage(module, ctx) {
   applyDocumentLang();
 }
 
+/* Language switch: repaint the current screen from data already in memory —
+   no network round trip, no loading flash. */
+function rerenderInPlace() {
+  if (!lastCtx) return;
+  const found = match(currentPath());
+  if (!found) return;
+  const mod = found.route.meta.module;
+  const ctx = { ...lastCtx, params: found.params };
+  const layout = found.route.meta.layout;
+  if (layout && layout !== "app") {
+    renderPublicPage(mod, ctx, layout);
+    return;
+  }
+  shellMounted = false;            // rebuild sidebar/topbar in the new language
+  ensureShell();
+  renderShellChrome();
+  renderAppPage(mod, { ...ctx, meta: { ...ctx.meta, titleKey: found.route.meta.titleKey || ctx.meta.titleKey } });
+}
+
 function rerender() {
   if (!lastCtx) return;
   const found = match(currentPath());
@@ -356,13 +375,13 @@ let navSeq = 0;
 function loadingHtml() {
   return `<div class="card" style="margin-top:16px"><div class="card__body u-center" style="padding:48px 24px">
     <span class="kpi__icon" style="margin:0 auto 12px">${icon("refresh")}</span>
-    <p class="u-sm u-muted">جارٍ تحميل البيانات…</p></div></div>`;
+    <p class="u-sm u-muted">${t("state.loading")}</p></div></div>`;
 }
 
 function errorHtml(message) {
   return `<div class="card" style="margin-top:16px"><div class="card__body u-center" style="padding:40px 24px">
     <span class="state-icon" style="color:var(--c-danger)">${icon("alert-triangle")}</span>
-    <h2 class="state-title">تعذّر تحميل البيانات</h2>
+    <h2 class="state-title">${t("state.loadErrorTitle")}</h2>
     <p class="state-text">${message}</p>
     <div class="state-actions"><button class="btn btn--primary" data-retry-load>${icon("refresh")}${t("common.refresh")}</button></div>
   </div></div>`;
@@ -480,7 +499,7 @@ setNotFound(() => {
 /* ---------------------------------- Boot ---------------------------------- */
 onLangChange(() => {
   applyDocumentLang();
-  rerender();
+  rerenderInPlace();
 });
 
 applyDocumentLang();

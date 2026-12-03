@@ -1,21 +1,34 @@
 /* ==========================================================================
    S07 — Dashboard
    ========================================================================== */
-import { t } from "../i18n.js";
+import { t, getLang } from "../i18n.js";
 import { icon, esc, kpi, card, pageHead, lineChart, progressBar, emptyState } from "../ui.js";
-import { KPI, MONTHLY, REGIONS, DISTRIBUTIONS, coverageOf, coverageBand, fmtNum, AUDIT, fmtDateTime, sessionUser, ROLES, orgName } from "../data.js";
+import { KPI, MONTHLY, REGIONS, DISTRIBUTIONS, coverageOf, coverageBand, fmtNum, AUDIT, fmtDateTime, sessionUser, ROLES, orgName, regionName } from "../data.js";
 
 /* Audit entries arrive as `key: value · key: value`; render them in Arabic. */
 const DETAIL_KEYS = {
-  regionId: "المنطقة",
-  membersCount: "الأفراد",
-  household: "الملف",
-  type: "النوع",
-  quantity: "الكمية",
-  warningOverridden: "تجاوز تحذير",
-  missed: "متغيّب",
-  period: "الفترة",
-  org: "المؤسسة",
+  regionId: "detail.region",
+  membersCount: "detail.members",
+  household: "detail.file",
+  type: "detail.type",
+  quantity: "detail.qty",
+  warningOverridden: "detail.warn",
+  missed: "detail.missed",
+  period: "detail.period",
+  org: "detail.org",
+  housingStatus: "detail.housing",
+};
+
+const AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+const EN_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+const auditLabel = (a) =>
+  getLang() === "en" ? t(`auditAction.${a.action || "update"}`) : a.actionLabel;
+
+const monthLabel = (m) => {
+  if (getLang() !== "en") return m;
+  const i = AR_MONTHS.indexOf(String(m).trim());
+  return i === -1 ? m : EN_MONTHS[i];
 };
 
 function humanDetail(detail) {
@@ -28,10 +41,10 @@ function humanDetail(detail) {
       if (idx === -1) return part.trim();
       const key = part.slice(0, idx).trim();
       let value = part.slice(idx + 1).trim();
-      if (key === "regionId") value = REGIONS.find((r) => r.id === value)?.name || value;
-      if (value === "true") value = "نعم";
-      if (value === "false") value = "لا";
-      return `${DETAIL_KEYS[key] || key}: ${value}`;
+      if (key === "regionId") value = regionName(value);
+      if (value === "true") value = t("common.yes");
+      if (value === "false") value = t("common.no");
+      return `${DETAIL_KEYS[key] ? t(DETAIL_KEYS[key]) : key}: ${value}`;
     })
     .join(" · ");
 }
@@ -61,7 +74,7 @@ export function render(ctx) {
       const tone = band === "good" ? "success" : band === "medium" ? "warn" : "danger";
       return `<div class="bar-row">
         <div class="bar-row__head">
-          <span class="bar-row__label">${r.name}</span>
+          <span class="bar-row__label">${regionName(r.id)}</span>
           <span class="bar-row__value num">${pct}%</span>
         </div>
         ${progressBar(pct, tone)}
@@ -74,7 +87,7 @@ export function render(ctx) {
     .map(
       (r) => `<div class="u-row u-row--between" style="padding:10px 0;border-bottom:1px solid var(--c-border)">
         <div>
-          <div class="u-sm u-bold">${r.name}</div>
+          <div class="u-sm u-bold">${regionName(r.id)}</div>
           <div class="u-xs u-muted">${t("cov.servedOf", { s: fmtNum(r.served), t: fmtNum(r.households) })}</div>
         </div>
         <div class="u-row" style="gap:8px">
@@ -89,7 +102,7 @@ export function render(ctx) {
     .map(
       (a) => `<div class="timeline__item">
         <div class="timeline__time">${fmtDateTime(a.at)}</div>
-        <div class="timeline__title">${a.actionLabel}${isViewer ? "" : ` — ${esc(a.actor)}`}</div>
+        <div class="timeline__title">${auditLabel(a)}${isViewer ? "" : ` — ${esc(a.actor)}`}</div>
         <div class="timeline__desc">${esc(humanDetail(a.detail))}</div>
       </div>`
     )
@@ -134,13 +147,13 @@ export function render(ctx) {
           <span class="legend__item"><span class="legend__swatch" style="background:#035966"></span>${t("dash.registered")}</span>
           <span class="legend__item"><span class="legend__swatch" style="background:#d5b177"></span>${t("dash.served")}</span>
         </div>`,
-        body: lineChart({
-          data: MONTHLY,
+        body: `<div class="chart-scroll">${lineChart({
+          data: MONTHLY.map((m) => ({ ...m, m: monthLabel(m.m) })),
           keys: ["reg", "served"],
           colors: ["#035966", "#d5b177"],
           labels: [t("dash.registered"), t("dash.served")],
           height: 300,
-        }),
+        })}</div>`,
         flush: false,
       })}
     </div>

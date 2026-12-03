@@ -299,6 +299,9 @@ export function exportCsv(filename, headers, rows) {
 /* --------------------------------- Charts -------------------------------- */
 export function lineChart({ data, height = 240, keys, labels, colors }) {
   const W = 720;
+  if (!Array.isArray(data) || data.length < 2) {
+    return `<div class="empty" style="padding:32px 16px"><p class="empty__text">${t("common.noData")}</p></div>`;
+  }
   const H = height;
   const pad = { top: 16, right: 12, bottom: 28, left: 40 };
   const iw = W - pad.left - pad.right;
