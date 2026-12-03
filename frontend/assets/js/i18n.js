@@ -346,6 +346,7 @@ const DICT = {
   "dash.gapTitle": ["مناطق تحتاج تدخلاً", "Regions needing attention"],
   "dash.activityTitle": ["آخر النشاطات", "Recent activity"],
   "dash.queueTitle": ["مهامك اليوم", "Your tasks today"],
+  "dash.runningNow": ["برنامج التوزيع الجاري", "Programme running now"],
   "dash.taskDuplicates": ["مراجعة أزواج التكرار المعلّقة", "Review pending duplicate pairs"],
   "dash.taskSchedule": ["اعتماد جدول توزيع اليوم", "Approve today's distribution schedule"],
   "dash.taskCoverage": ["مراجعة فجوة التغطية في بيت لاهيا", "Review the coverage gap in Beit Lahia"],

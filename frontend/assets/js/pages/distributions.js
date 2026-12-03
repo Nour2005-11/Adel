@@ -34,7 +34,7 @@ function programCard(d) {
       </div>
       ${badge(st.ar, st.badge, true)}
     </div>
-    <div class="u-row" style="gap:20px;flex-wrap:wrap">
+    <div class="kv-strip program-card__stats">
       <div class="kv-strip__item"><span class="kv-strip__label">${t("dist.colQty")}</span><span class="kv-strip__value num">${fmtNum(d.qty)}</span></div>
       <div class="kv-strip__item"><span class="kv-strip__label">${t("dist.colCapacity")}</span><span class="kv-strip__value num">${d.capacity}</span></div>
       <div class="kv-strip__item"><span class="kv-strip__label">${t("dist.assigned")}</span><span class="kv-strip__value num">${fmtNum(d.assigned)}</span></div>

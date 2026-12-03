@@ -169,11 +169,20 @@ export function emptyState({ title, text = "", iconName = "file-text", action = 
 
 export function pagination({ page = 1, pages = 1, total = 0, shown = 0, label = "" }) {
   const nums = [];
-  for (let i = 1; i <= pages; i++) nums.push(i);
+  // Windowed page numbers: 1 … 4 5 6 … 51 — keeps the pager on a single line.
+  const span = 1;
+  const keep = new Set([1, pages, page]);
+  for (let i = page - span; i <= page + span; i++) if (i > 0 && i <= pages) keep.add(i);
+  let prev = 0;
+  [...keep].sort((a, b) => a - b).forEach((n) => {
+    if (prev && n - prev > 1) nums.push("…");
+    nums.push(n);
+    prev = n;
+  });
   return `<div class="pagination">
     <span class="pagination__info">${esc(label || `${shown} / ${total}`)}</span>
     <button class="pagination__btn" data-page="prev" aria-label="${t("common.previous")}" ${page === 1 ? "disabled" : ""}>${icon("chevron-right")}</button>
-    ${nums.map((n) => `<button class="pagination__btn ${n === page ? "is-active" : ""}" data-page="${n}">${n}</button>`).join("")}
+    ${nums.map((n) => n === "…" ? `<span class="pagination__gap">…</span>` : `<button class="pagination__btn ${n === page ? "is-active" : ""}" data-page="${n}">${n}</button>`).join("")}
     <button class="pagination__btn" data-page="next" aria-label="${t("common.next")}" ${page === pages ? "disabled" : ""}>${icon("chevron-left")}</button>
   </div>`;
 }

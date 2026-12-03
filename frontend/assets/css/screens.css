@@ -620,3 +620,77 @@
   .list-split--side { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; }
   .list-split--aside { grid-template-columns: 340px minmax(0, 1fr); align-items: start; }
 }
+
+/* --------------------------------------------------------------------------
+   Polish pass — dashboard, distribution programmes, coverage
+   -------------------------------------------------------------------------- */
+
+/* Dashboard: equal-height cards, tighter rhythm */
+.content > .u-grid { align-items: stretch; }
+.content > .u-grid > .card,
+.content > .u-grid > div > .card { height: 100%; }
+.content > .u-grid > .u-col { min-width: 0; }
+.content > .u-grid > .u-col > .card { height: auto; }
+.content > .u-grid > .u-col > .card:last-child { flex: 1 1 auto; }
+
+.timeline { padding-inline-start: 18px; }
+.timeline__item { padding-bottom: 14px; }
+.timeline__item:last-child { padding-bottom: 0; }
+.timeline__time { font-size: 11px; letter-spacing: 0.01em; }
+.timeline__title { font-size: 12.5px; }
+.timeline__desc { font-size: 11.5px; line-height: 1.5; }
+
+.bar-row + .bar-row { margin-top: 2px; }
+
+/* Distribution programmes: compact, two-up on wide screens */
+[data-cards] { display: grid; grid-template-columns: 1fr; gap: 12px; }
+@media (min-width: 1200px) {
+  [data-cards] { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+}
+.program-card { padding: 14px 18px; gap: 10px; }
+.program-card__top { align-items: flex-start; }
+.program-card__meta { gap: 14px; margin-top: 4px; }
+.program-card .u-row { gap: 22px; }
+.program-card__foot { padding-top: 10px; justify-content: flex-start; }
+.program-card__foot .btn:last-child { margin-inline-start: auto; }
+
+/* Coverage: map and side panel share one balanced row */
+@media (min-width: 1024px) {
+  .list-split--side { grid-template-columns: minmax(0, 1fr) 360px; align-items: stretch; }
+  .list-split--side > .card { height: 100%; }
+  .list-split--side .map-shell { height: 100%; min-height: 480px; }
+}
+.tree--grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px; }
+.tree--grid .tree__row { border-radius: var(--r); }
+
+/* Tables: keep long text columns readable */
+.table td { vertical-align: middle; }
+.table td .badge { white-space: nowrap; }
+.program-card__stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  padding: 10px 0 6px;
+  border-top: 1px solid var(--c-border);
+}
+.program-card__stats .kv-strip__item { gap: 2px; }
+.program-card__stats .kv-strip__value { font-size: var(--fs-md); }
+
+/* Dashboard — current programme summary at the foot of the tasks card */
+.dash-now {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: auto;
+  padding: 14px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r);
+  background: var(--c-surface-2);
+  color: inherit;
+  transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+.dash-now:hover { border-color: var(--c-primary-soft-2); background: var(--c-primary-soft); }
+.dash-now__title { font-size: var(--fs-base); font-weight: 600; color: var(--c-text); }
+.dash-now .progress { margin-top: 4px; }
+.dash-now { text-align: start; align-items: stretch; }
+.dash-now .progress { width: 100%; }

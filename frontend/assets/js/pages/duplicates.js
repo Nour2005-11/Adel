@@ -3,7 +3,7 @@
    ========================================================================== */
 import { t } from "../i18n.js";
 import {
-  icon, esc, badge, card, pageHead, emptyState, toast, confirmDialog, qs, qsa, progressBar, priorityPill,
+  icon, esc, badge, card, pageHead, emptyState, toast, confirmDialog, qs, qsa, progressBar, priorityPill, pagination,
 } from "../ui.js";
 import { DUPLICATES, duplicateById, householdById, regionName, HOUSEHOLDS, fmtDateTime, fmtDate, BANDS } from "../data.js";
 import { navigate } from "../router.js";
@@ -77,8 +77,11 @@ function queueView(ctx) {
       <div data-empty class="u-hide">${emptyState({ title: t("dup.emptyTitle"), text: t("dup.emptyText"), iconName: "check-circle" })}</div>
     </div>
     <div class="card__foot">
-      <span class="u-xs u-muted" data-count></span>
-      <span class="u-xs u-muted">${t("common.synthetic")}</span>
+      <div class="u-row u-row--between" style="gap:16px;flex-wrap:wrap">
+        <span class="u-xs u-muted" data-count></span>
+        <span class="u-xs u-muted">${t("common.synthetic")}</span>
+      </div>
+      <div data-pager class="u-mt-3"></div>
     </div>
   </div>`;
 }
@@ -106,8 +109,8 @@ function rowHtml(d) {
       <div class="u-xs u-mt-1">${badge(t(label.key), label.tone, true)}</div>
     </td>
     <td>
-      <div class="u-xs u-soft" style="display:flex;flex-direction:column;gap:2px">
-        ${d.reasons.slice(0, 2).map((r) => `<span>• ${esc(r.field)}: ${esc(r.value)}</span>`).join("")}
+      <div class="reason-list">
+        ${d.reasons.slice(0, 2).map((r) => `<span class="reason-chip"><span class="reason-chip__key">${esc(r.field)}</span>${esc(r.value)}</span>`).join("")}
       </div>
     </td>
     <td>${regionName(a?.region)}</td>
@@ -294,10 +297,12 @@ export function mount(root, ctx) {
 
   const tbody = qs("[data-rows]", root);
   let filters = { status: "", score: "" };
+  let page = 1;
+  const PAGE_SIZE = 10;
 
   const paint = () => {
     const rows = qsa("[data-dup]", tbody);
-    let visible = 0;
+    const matched = [];
     rows.forEach((r) => {
       const score = Number(r.getAttribute("data-score"));
       const status = r.getAttribute("data-status");
@@ -307,17 +312,35 @@ export function mount(root, ctx) {
         (filters.score === "high" && score >= 85) ||
         (filters.score === "mid" && score >= 65 && score < 85) ||
         (filters.score === "low" && score < 65);
-      const show = matchStatus && matchScore;
-      r.classList.toggle("u-hide", !show);
-      if (show) visible += 1;
+      r.classList.add("u-hide");
+      if (matchStatus && matchScore) matched.push(r);
     });
-    qs("[data-empty]", root).classList.toggle("u-hide", visible > 0);
-    qs("[data-count]", root).textContent = `${t("common.showing")} ${visible} ${t("common.of")} ${DUPLICATES.length}`;
+    const pages = Math.max(1, Math.ceil(matched.length / PAGE_SIZE));
+    page = Math.min(Math.max(1, page), pages);
+    const start = (page - 1) * PAGE_SIZE;
+    const slice = matched.slice(start, start + PAGE_SIZE);
+    slice.forEach((r) => r.classList.remove("u-hide"));
+    qs("[data-empty]", root).classList.toggle("u-hide", matched.length > 0);
+    qs("[data-count]", root).textContent = `${t("common.showing")} ${slice.length} ${t("common.of")} ${matched.length}`;
+    const pager = qs("[data-pager]", root);
+    if (pager) {
+      pager.innerHTML = pagination({ page, pages, total: matched.length, shown: matched.length });
+      pager.querySelectorAll("[data-page]").forEach((b) =>
+        b.addEventListener("click", () => {
+          const v = b.getAttribute("data-page");
+          if (v === "prev") page -= 1;
+          else if (v === "next") page += 1;
+          else page = Number(v);
+          paint();
+        })
+      );
+    }
   };
 
   qsa("[data-filter]", root).forEach((sel) =>
     sel.addEventListener("change", () => {
       filters[sel.getAttribute("data-filter")] = sel.value;
+      page = 1;
       paint();
     })
   );

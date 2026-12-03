@@ -4,7 +4,7 @@
 import { t } from "../i18n.js";
 import {
   icon, esc, badge, card, pageHead, emptyState, toast, openModal, confirmDialog, qs, qsa,
-  priorityPill, progressBar, scoreDial, kpi,
+  priorityPill, progressBar, scoreDial, kpi, pagination,
 } from "../ui.js";
 import {
   HOUSEHOLDS, householdById, BANDS, FACTORS, REGIONS, regionName, fmtDate, daysAgo, computePriority, HOUSEHOLD_AUDIT, fmtDateTime, SEVERITY, HOUSING, WEIGHT_VERSIONS, sessionUser,
@@ -78,6 +78,7 @@ function openResolve(r) {
 /* --------------------------------- List ---------------------------------- */
 function listView(ctx) {
   const ranked = [...HOUSEHOLDS].sort((a, b) => b.score - a.score);
+  const PAGE_SIZE = 20;
   const counts = {
     critical: HOUSEHOLDS.filter((h) => h.band === "critical").length,
     high: HOUSEHOLDS.filter((h) => h.band === "high").length,
@@ -88,7 +89,7 @@ function listView(ctx) {
   const rows = ranked
     .map((h, i) => {
       const top = [...h.priority.factors].sort((a, b) => b.contribution - a.contribution).slice(0, 2);
-      return `<tr data-hh="${h.id}" data-band="${h.band}" data-region="${h.region}">
+      return `<tr data-hh="${h.id}" data-band="${h.band}" data-region="${h.region}" data-pg="${Math.floor(i / PAGE_SIZE) + 1}">
         <td class="num u-muted">${i + 1}</td>
         <td>
           <a class="table__link" href="/households/${h.id}" data-link>${esc(h.head)}</a>
@@ -162,8 +163,11 @@ function listView(ctx) {
       <div data-empty class="u-hide">${emptyState({ title: t("common.noResults"), text: t("common.noResultsText"), iconName: "search" })}</div>
     </div>
     <div class="card__foot">
-      <span class="u-xs u-muted" data-count></span>
-      <span class="u-xs u-muted">${t("prio.weightsVersion")}: ${WEIGHT_VERSIONS.find((v) => v.active)?.version || "—"} · 100%</span>
+      <div class="u-row u-row--between" style="gap:16px;flex-wrap:wrap">
+        <span class="u-xs u-muted" data-count></span>
+        <span class="u-xs u-muted">${t("prio.weightsVersion")}: ${WEIGHT_VERSIONS.find((v) => v.active)?.version || "—"} · 100%</span>
+      </div>
+      <div data-pager class="u-mt-3"></div>
     </div>
   </div>`;
 }
@@ -321,8 +325,9 @@ export function mount(root, ctx) {
   );
   const rows = qsa("[data-hh]", root);
   let filters = { q: "", band: "", region: "" };
+  let page = 1;
   const paint = () => {
-    let visible = 0;
+    const matched = [];
     rows.forEach((r) => {
       const q = filters.q.toLowerCase();
       const text = r.textContent.toLowerCase();
@@ -330,19 +335,39 @@ export function mount(root, ctx) {
         (!q || text.includes(q)) &&
         (!filters.band || r.getAttribute("data-band") === filters.band) &&
         (!filters.region || r.getAttribute("data-region") === filters.region);
-      r.classList.toggle("u-hide", !show);
-      if (show) visible += 1;
+      r.classList.add("u-hide");
+      if (show) matched.push(r);
     });
-    qs("[data-empty]", root).classList.toggle("u-hide", visible > 0);
-    qs("[data-count]", root).textContent = `${t("common.showing")} ${visible} ${t("common.of")} ${HOUSEHOLDS.length}`;
+    const pages = Math.max(1, Math.ceil(matched.length / 20));
+    page = Math.min(Math.max(1, page), pages);
+    const start = (page - 1) * 20;
+    const slice = matched.slice(start, start + 20);
+    slice.forEach((r) => r.classList.remove("u-hide"));
+    qs("[data-empty]", root).classList.toggle("u-hide", matched.length > 0);
+    qs("[data-count]", root).textContent = `${t("common.showing")} ${slice.length} ${t("common.of")} ${matched.length}`;
+    const pager = qs("[data-pager]", root);
+    if (pager) {
+      pager.innerHTML = pagination({ page, pages, total: matched.length, shown: matched.length });
+      pager.querySelectorAll("[data-page]").forEach((b) =>
+        b.addEventListener("click", () => {
+          const v = b.getAttribute("data-page");
+          if (v === "prev") page -= 1;
+          else if (v === "next") page += 1;
+          else page = Number(v);
+          paint();
+        })
+      );
+    }
   };
   qs("[data-search]", root).addEventListener("input", (e) => {
     filters.q = e.target.value;
+    page = 1;
     paint();
   });
   qsa("[data-filter]", root).forEach((sel) =>
     sel.addEventListener("change", () => {
       filters[sel.getAttribute("data-filter")] = sel.value;
+      page = 1;
       paint();
     })
   );

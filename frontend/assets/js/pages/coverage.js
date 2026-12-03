@@ -117,7 +117,7 @@ export function render(ctx) {
       return `<button class="tree__row ${r.id === region.id ? "" : ""}" data-pick="${r.id}" style="width:100%;text-align:start;${r.id === region.id ? "background:var(--c-primary-soft)" : ""}">
         <span class="u-grow">
           <span class="tree__name">${r.name}</span>
-          <span class="u-xs u-muted" style="display:block">${fmtNum(r.served)} / ${fmtNum(r.households)}</span>
+          <span class="u-xs u-muted" style="display:block">${t("cov.servedOf", { s: fmtNum(r.served), t: fmtNum(r.households) })}</span>
         </span>
         <span class="badge badge--${band === "good" ? "success" : band === "medium" ? "warn" : "danger"}">${pct}%</span>
       </button>`;
@@ -181,18 +181,19 @@ export function render(ctx) {
       </div>
     </div>
 
-    <div class="u-col" style="gap:16px">
-      <div class="card">
-        <div class="card__head"><div class="card__title">${icon("map-pin")}${t("cov.selectedRegion")}</div></div>
-        <div class="card__body" data-panel>${regionPanel(region)}</div>
-      </div>
-      <div class="card">
-        <div class="card__head"><div class="card__title">${icon("list")}${t("cov.listTitle")}</div></div>
-        <div class="card__body" style="padding:8px">
-          <div class="tree">${listRows}</div>
-        </div>
-        <div class="card__foot"><span class="u-xs u-muted">${t("cov.aggregated")}</span></div>
-      </div>
+    <div class="card">
+      <div class="card__head"><div class="card__title">${icon("map-pin")}${t("cov.selectedRegion")}</div></div>
+      <div class="card__body" data-panel>${regionPanel(region)}</div>
+    </div>
+  </div>
+
+  <div class="card u-mt-4">
+    <div class="card__head">
+      <div class="card__title">${icon("list")}${t("cov.listTitle")}</div>
+      <span class="u-xs u-muted">${t("cov.aggregated")}</span>
+    </div>
+    <div class="card__body" style="padding:10px">
+      <div class="tree tree--grid">${listRows}</div>
     </div>
   </div>`;
 }

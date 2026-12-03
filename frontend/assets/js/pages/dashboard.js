@@ -5,6 +5,37 @@ import { t } from "../i18n.js";
 import { icon, esc, kpi, card, pageHead, lineChart, progressBar, emptyState } from "../ui.js";
 import { KPI, MONTHLY, REGIONS, DISTRIBUTIONS, coverageOf, coverageBand, fmtNum, AUDIT, fmtDateTime, sessionUser, ROLES, orgName } from "../data.js";
 
+/* Audit entries arrive as `key: value · key: value`; render them in Arabic. */
+const DETAIL_KEYS = {
+  regionId: "المنطقة",
+  membersCount: "الأفراد",
+  household: "الملف",
+  type: "النوع",
+  quantity: "الكمية",
+  warningOverridden: "تجاوز تحذير",
+  missed: "متغيّب",
+  period: "الفترة",
+  org: "المؤسسة",
+};
+
+function humanDetail(detail) {
+  const raw = String(detail || "");
+  if (!raw || !raw.includes(":")) return raw;
+  return raw
+    .split("·")
+    .map((part) => {
+      const idx = part.indexOf(":");
+      if (idx === -1) return part.trim();
+      const key = part.slice(0, idx).trim();
+      let value = part.slice(idx + 1).trim();
+      if (key === "regionId") value = REGIONS.find((r) => r.id === value)?.name || value;
+      if (value === "true") value = "نعم";
+      if (value === "false") value = "لا";
+      return `${DETAIL_KEYS[key] || key}: ${value}`;
+    })
+    .join(" · ");
+}
+
 export function render(ctx) {
   const range = ctx?.query?.range || "30";
   const periodLabel = t({ "30": "common.last30", month: "common.thisMonth", year: "common.thisYear" }[range] || "common.last30");
@@ -38,7 +69,7 @@ export function render(ctx) {
     })
     .join("");
 
-  const gaps = REGIONS.filter((r) => coverageOf(r) < 60);
+  const gaps = [...REGIONS].filter((r) => coverageOf(r) < 80).sort((a, b) => coverageOf(a) - coverageOf(b));
   const gapItems = gaps
     .map(
       (r) => `<div class="u-row u-row--between" style="padding:10px 0;border-bottom:1px solid var(--c-border)">
@@ -59,7 +90,7 @@ export function render(ctx) {
       (a) => `<div class="timeline__item">
         <div class="timeline__time">${fmtDateTime(a.at)}</div>
         <div class="timeline__title">${a.actionLabel}${isViewer ? "" : ` — ${esc(a.actor)}`}</div>
-        <div class="timeline__desc">${esc(a.detail)}</div>
+        <div class="timeline__desc">${esc(humanDetail(a.detail))}</div>
       </div>`
     )
     .join("");
@@ -108,7 +139,7 @@ export function render(ctx) {
           keys: ["reg", "served"],
           colors: ["#035966", "#d5b177"],
           labels: [t("dash.registered"), t("dash.served")],
-          height: 260,
+          height: 300,
         }),
         flush: false,
       })}
@@ -146,8 +177,16 @@ export function render(ctx) {
       ${card({
         title: t("dash.queueTitle"),
         iconName: "clipboard",
-        body: `<div class="u-col" style="gap:0">${tasks}</div>`,
-        footer: `<a class="btn btn--primary btn--sm" href="/households/new" data-link>${icon("user-plus")}${t("dash.register")}</a>`,
+        headActions: `<a class="btn btn--primary btn--sm" href="/households/new" data-link>${icon("user-plus")}${t("dash.register")}</a>`,
+        body: `<div class="u-col" style="gap:0;height:100%">
+          <div>${tasks}</div>
+          <a class="dash-now" href="${running ? `/distributions/${running.id}/today` : "/distributions"}" data-link>
+            <span class="u-xs u-muted">${t("dash.runningNow")}</span>
+            <span class="dash-now__title">${esc(running?.name || "—")}</span>
+            <span class="u-xs u-muted">${esc(running?.site || "")}${running ? ` · ${running.start}–${running.end}` : ""}</span>
+            ${progressBar(running?.assigned ? Math.round((running.attended / running.assigned) * 100) : 0, "warn")}
+          </a>
+        </div>`,
       })}
     </div>
   </div>
