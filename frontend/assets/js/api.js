@@ -44,20 +44,31 @@ export const hasTokens = () => !!tokens?.accessToken;
 export const apiBase = () => BASE;
 export const setUnauthorizedHandler = (fn) => (onUnauthorized = fn);
 
-async function send(method, path, body, { auth = true, raw = false } = {}) {
+async function send(method, path, body, { auth = true, raw = false, retries = 1 } = {}) {
   const headers = { Accept: "application/json" };
   const isForm = body instanceof FormData;
   if (body !== undefined && !isForm) headers["Content-Type"] = "application/json";
   if (auth && tokens?.accessToken) headers.Authorization = `Bearer ${tokens.accessToken}`;
+  // Free hosting sleeps the server when idle, so the first request may take a
+  // while to wake it. Wait up to 75s, then retry once on a network error.
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 75000);
   try {
     const res = await fetch(BASE + path, {
       method,
       headers,
       credentials: "include",
       body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
+      signal: controller.signal,
     });
+    clearTimeout(timer);
     return res;
   } catch {
+    clearTimeout(timer);
+    if (retries > 0) {
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+      return send(method, path, body, { auth, raw, retries: retries - 1 });
+    }
     return { ok: false, status: 0, json: async () => null, blob: async () => null };
   }
 }

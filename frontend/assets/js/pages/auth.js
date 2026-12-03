@@ -135,6 +135,9 @@ function mountLogin(root) {
   const pw = qs("#password", root);
   const toggle = qs("[data-toggle-pw]", root);
 
+  // Wake the backend while the user types, so signing in does not hit a sleeping server.
+  api.get("/public/stats").catch(() => {});
+
   toggle?.addEventListener("click", () => {
     const show = pw.type === "password";
     pw.type = show ? "text" : "password";
