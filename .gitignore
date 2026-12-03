@@ -1,0 +1,24 @@
+# Secrets and machine-specific settings (copy backend/.env.example; ai-service needs ADL_AI_KEY)
+.env
+.env.*
+!.env.example
+
+# Dependencies (composer install / pip install -r requirements.txt)
+vendor/
+node_modules/
+.venv/
+__pycache__/
+.pytest_cache/
+
+# Runtime output
+*.log
+backend/storage/logs/*.out
+backend/storage/logs/*.err
+backend/storage/app/openapi.json
+*.adl-backup
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
