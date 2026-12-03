@@ -110,10 +110,13 @@ npm run dev
 ## الفريق
 
 فريق عَد ل — هاكاثون شراع
-المهندسة نور دبور
-المهندسة رانيا البسيوني
-المهندسة شهد منصور
-المهندسة ميرا سعدات.
+
+| Name | Role |
+|---|---|
+| Eng. Nour Dabour | Frontend Developer & Team Lead |
+| Eng. Rania Elbasyouni | Backend Developer |
+| Eng. Shahd Mansour | Analysis |
+| Eng. Mira Saadat | UI/UX Designer |.
 
 ---
 
