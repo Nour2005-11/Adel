@@ -45,16 +45,39 @@ return new class extends Migration
         });
 
         if (DB::getDriverName() === 'pgsql') {
-            DB::statement('CREATE EXTENSION IF NOT EXISTS postgis');
-            DB::statement('CREATE EXTENSION IF NOT EXISTS pg_trgm');
-            DB::statement('CREATE EXTENSION IF NOT EXISTS fuzzystrmatch');
-            DB::statement('ALTER TABLE regions ADD COLUMN geom geometry(Polygon, 4326)');
-            DB::statement('CREATE INDEX regions_geom_gist ON regions USING GIST (geom)');
-            DB::statement('ALTER TABLE households ADD COLUMN location geometry(Point, 4326)');
-            DB::statement('CREATE INDEX households_location_gist ON households USING GIST (location)');
-            DB::statement('CREATE INDEX households_name_trgm ON households USING GIN (head_name_norm gin_trgm_ops)');
+            // Optional geo/search extensions: some managed hosts do not offer them.
+            // The application already keeps polygons and coordinates in JSON columns,
+            // so a host without PostGIS still runs, only without spatial indexes.
+            $try = function (callable $fn): bool {
+                try {
+                    $fn();
+
+                    return true;
+                } catch (\Throwable $e) {
+                    report($e);
+
+                    return false;
+                }
+            };
+
+            $hasPostgis = $try(fn () => DB::statement('CREATE EXTENSION IF NOT EXISTS postgis'));
+            $hasTrgm = $try(fn () => DB::statement('CREATE EXTENSION IF NOT EXISTS pg_trgm'));
+            $try(fn () => DB::statement('CREATE EXTENSION IF NOT EXISTS fuzzystrmatch'));
+
+            if ($hasPostgis) {
+                $try(fn () => DB::statement('ALTER TABLE regions ADD COLUMN geom geometry(Polygon, 4326)'));
+                $try(fn () => DB::statement('CREATE INDEX regions_geom_gist ON regions USING GIST (geom)'));
+                $try(fn () => DB::statement('ALTER TABLE households ADD COLUMN location geometry(Point, 4326)'));
+                $try(fn () => DB::statement('CREATE INDEX households_location_gist ON households USING GIST (location)'));
+            }
+
+            if ($hasTrgm) {
+                $try(fn () => DB::statement('CREATE INDEX households_name_trgm ON households USING GIN (head_name_norm gin_trgm_ops)'));
+            }
+
+            if ($hasPostgis) {
             // Keep geometry in sync with the JSON polygon / lat-lng the app writes.
-            DB::unprepared(<<<'SQL'
+            $try(fn () => DB::unprepared(<<<'SQL'
                 CREATE OR REPLACE FUNCTION regions_sync_geom() RETURNS trigger AS $$
                 DECLARE ring text;
                 BEGIN
@@ -79,7 +102,9 @@ return new class extends Migration
                 END; $$ LANGUAGE plpgsql;
                 CREATE TRIGGER households_location BEFORE INSERT OR UPDATE OF lat, lng ON households
                   FOR EACH ROW EXECUTE FUNCTION households_sync_location();
-            SQL);
+            SQL
+            ));
+            }
         }
     }
 
