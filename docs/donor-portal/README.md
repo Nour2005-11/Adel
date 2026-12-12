@@ -121,7 +121,49 @@
 
 ## 4. تفعيل الباك إند
 
-الملفات موجودة ولم تُسجَّل في `bootstrap/app.php` عن قصد. للتفعيل:
+**الحالة الآن: مفعّل ومُختبَر.** المسارات مسجّلة في `bootstrap/app.php`، والجداول مُنشأة، والحالات الثماني موجودة كبيانات حقيقية في قاعدة البيانات، والتعهّد والتتبّع يمرّان عبر الـ API.
+
+### تشغيل نسخة كاملة في خمس دقائق
+
+```bash
+cd backend
+composer install --no-dev
+cp .env.example .env && php artisan key:generate
+# اجعل قاعدة البيانات sqlite محلياً (أسرع للعرض):
+#   DB_CONNECTION=sqlite
+#   DB_DATABASE=/absolute/path/backend/database/database.sqlite
+touch database/database.sqlite
+php artisan migrate --force
+php artisan db:seed --class=PortalDemoSeeder --force   # الحالات الثماني + رمزَي التتبّع
+php artisan serve --host=0.0.0.0 --port=8080
+```
+
+ثم افتح البوابة مع عنوان الـ API، بلا إعادة بناء وبلا تعديل ملفات:
+
+```
+http://localhost:4173/index.html?api=http://localhost:8080/api/v1
+```
+
+`?api=` يتجاوز `config.js` مؤقتاً، فالعرض على مؤسسة معيّنة يمكن أن يستخدم أي خادم API دون لمس الكود.
+
+على الخادم الآخر يجب أن يسمح CORS لأصل البوابة، عبر متغيّر واحد في `.env`:
+
+```
+FRONTEND_ORIGINS=https://nour2005-11.github.io,http://localhost:4173
+```
+
+### تفاصيل ما تم فعلياً
+
+| البند | النتيجة |
+|---|---|
+| المسارات | `GET /api/v1/portal/cases`، `/cases/{id}`، `POST /pledges`، `GET /tracking/{code}` |
+| الترحيل | `2026_12_12_000000_create_donor_portal_tables` — يعمل على sqlite وMySQL |
+| البذر | `PortalDemoSeeder` — 8 حالات منشورة + حالتان متتبّعتان (ADL-7K2M، ADL-3P9Q)، آمن لإعادة التشغيل |
+| رمز التعهّد | `ADL-` + 4 خانات (مثال ADL-7K2M)، ويقبل `7k2m` أيضاً عند البحث |
+| CORS | عبر `FRONTEND_ORIGINS` |
+| الاختبار | Playwright: البوابة تقرأ 8 حالات من الـ API، تعهّد جديد يعطي رمزاً، التتبّع يعرض المراحل من قاعدة البيانات، وحالة أُضيفت حديثاً ظهرت فوراً في «أسر تنتظر» |
+
+### تفعيله على نسخة أخرى من النظام
 
 1. شغّل الترحيل: `php artisan migrate` (يُنشئ `donation_cases`, `donations`, `donation_events`).
 2. أضف إلى `bootstrap/app.php` داخل `->withRouting(...)`:

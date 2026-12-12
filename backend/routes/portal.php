@@ -30,5 +30,5 @@ Route::prefix('v1/portal')->group(function () {
     // The code is a shared secret; a low limit makes guessing useless.
     Route::get('tracking/{code}', [PortalController::class, 'track'])
         ->middleware('throttle:20,1')
-        ->where('code', '[A-Za-z0-9]{4,16}');
+        ->where('code', '[A-Za-z0-9\-]{4,16}');
 });

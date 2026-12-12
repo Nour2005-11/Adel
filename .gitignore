@@ -22,3 +22,6 @@ backend/storage/app/openapi.json
 Thumbs.db
 .idea/
 .vscode/
+
+# Video working files (large); the delivered cut lives outside the repo
+docs/video/

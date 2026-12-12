@@ -35,16 +35,30 @@ class Donation extends Model
         });
     }
 
-    public static function newPublicCode(int $length = 8): string
+    /**
+     * The code the donor reads out on the phone: "ADL-" plus four characters,
+     * e.g. ADL-7K2M. The prefix makes it recognisable; the alphabet leaves
+     * out every character people confuse when copying by hand.
+     */
+    public static function newPublicCode(int $length = 4): string
     {
         do {
             $code = '';
             for ($i = 0; $i < $length; $i++) {
                 $code .= self::CODE_ALPHABET[random_int(0, strlen(self::CODE_ALPHABET) - 1)];
             }
+            $code = 'ADL-'.$code;
         } while (self::where('public_code', $code)->exists());
 
         return $code;
+    }
+
+    /** Accepts "7k2m" as well as "ADL-7K2M". */
+    public static function normalizeCode(string $code): string
+    {
+        $code = strtoupper(preg_replace('/[^A-Za-z0-9-]/', '', $code) ?? '');
+
+        return preg_match('/^[0-9A-Z]{4,6}$/', $code) ? 'ADL-'.$code : $code;
     }
 
     public function case(): BelongsTo

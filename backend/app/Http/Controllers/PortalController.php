@@ -141,7 +141,7 @@ class PortalController extends Controller
     public function track(string $code): JsonResponse
     {
         $donation = Donation::with(['case:id,headline_ar,headline_en,region_id', 'events'])
-            ->where('public_code', strtoupper(trim($code)))
+            ->where('public_code', Donation::normalizeCode($code))
             ->first();
 
         if (! $donation) {
