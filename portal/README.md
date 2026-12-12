@@ -4,6 +4,17 @@
 
 **بدون أدوات بناء وبدون اعتماديات.** HTML + CSS + ES Modules فقط، وتُخدَم كملفات ثابتة.
 
+## النسخة المنشورة
+
+- البوابة: https://nour2005-11.github.io/Adel/portal/
+- نظام العمليات (النسخة القديمة، كما هي): https://nour2005-11.github.io/Adel/
+
+النشر يتم من فرع `portal-pages` (نسخة من `main` + مجلد `portal/`). بعد أي تعديل:
+
+```bash
+./scripts/publish-portal.sh
+```
+
 ## التشغيل
 
 ```bash

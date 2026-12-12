@@ -9,7 +9,7 @@ import { t } from "../i18n.js";
 import { icon } from "../icons.js";
 
 /** Where the operations system lives. Set window.ADL_OPS_URL in config.js. */
-export const opsUrl = () => window.ADL_OPS_URL || "https://nour2005-11.github.io/adel/";
+export const opsUrl = () => window.ADL_OPS_URL || "https://nour2005-11.github.io/Adel/";
 
 export function render() {
   return `

@@ -7,4 +7,4 @@
 window.ADL_PORTAL_API = window.ADL_PORTAL_API || "";
 
 /* Where partner organisations sign in (the operations system). */
-window.ADL_OPS_URL = window.ADL_OPS_URL || "https://nour2005-11.github.io/adel/";
+window.ADL_OPS_URL = window.ADL_OPS_URL || "https://nour2005-11.github.io/Adel/";
