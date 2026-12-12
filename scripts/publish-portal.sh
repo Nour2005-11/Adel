@@ -28,4 +28,4 @@ git worktree add -q -B portal-pages "$wt" origin/main
 )
 git worktree remove --force "$wt"
 git branch -f portal-pages origin/portal-pages
-echo "Published: https://nour2005-11.github.io/adel/portal/ (Pages rebuilds in ~1 minute)"
+echo "Published: https://nour2005-11.github.io/Adel/portal/ (Pages rebuilds in ~1 minute)"
