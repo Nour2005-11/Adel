@@ -1,0 +1,85 @@
+/* ==========================================================================
+   عَد ل — بوابة المتبرع · Design tokens (institutional identity)
+
+   Sober, document-like palette. No gradients, almost no shadows: separation
+   comes from 1px borders and whitespace, which is what makes a screen read
+   as "official" rather than "app".
+   ========================================================================== */
+
+:root {
+  /* Brand */
+  --navy: #0b2a4a;
+  --navy-2: #123a61;
+  --navy-soft: #eef3f8;
+  --green: #0e5c4a;
+  --green-2: #0a4738;
+  --green-soft: #e9f3ef;
+  --gold: #b08a4f;
+  --gold-soft: #f7f1e6;
+
+  /* Semantic */
+  --danger: #a3262a;
+  --danger-soft: #fbeeee;
+  --warn: #a8610b;
+  --warn-soft: #fdf3e5;
+  --info: #1f5b8f;
+  --info-soft: #eaf1f8;
+  --ok: #1f6b45;
+  --ok-soft: #eaf4ee;
+
+  /* Surfaces */
+  --bg: #f6f7f8;
+  --surface: #ffffff;
+  --surface-2: #fbfbfc;
+  --border: #dde3e8;
+  --border-strong: #c4ced7;
+
+  /* Text */
+  --ink: #12212e;
+  --ink-2: #3d5061;
+  --ink-3: #64768a;
+  --invert: #ffffff;
+
+  /* Type */
+  --font-ar: "IBM Plex Sans Arabic", "Segoe UI", system-ui, sans-serif;
+  --font-en: "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font: var(--font-ar);
+  --fs-2xs: 0.6875rem;
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.8125rem;
+  --fs-base: 0.875rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.125rem;
+  --fs-xl: clamp(1.25rem, 1.8vw, 1.5rem);
+  --fs-2xl: clamp(1.5rem, 2.6vw, 2rem);
+  --fs-3xl: clamp(1.9rem, 3.6vw, 2.75rem);
+  --lh: 1.7;
+  --lh-tight: 1.3;
+
+  /* Space */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  --s8: 64px;
+  --s9: 88px;
+
+  /* Shape */
+  --r-xs: 2px;
+  --r-sm: 4px;
+  --r: 6px;
+  --r-md: 8px;
+  --shadow: 0 1px 2px rgba(11, 42, 74, 0.06);
+  --shadow-lg: 0 10px 30px rgba(11, 42, 74, 0.08);
+
+  --wrap: 1180px;
+  --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --dur: 160ms;
+}
+
+html[dir="ltr"] {
+  --font: var(--font-en);
+}
