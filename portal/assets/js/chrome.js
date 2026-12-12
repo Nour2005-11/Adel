@@ -38,8 +38,8 @@ export function header(active = "home") {
         </a>
         <nav class="site-nav" aria-label="${t("nav.menu")}">${navLinks(active)}</nav>
         <div class="site-head__actions">
-          <a class="btn btn--outline btn--sm" href="https://github.com/Nour2005-11/Adel" target="_blank" rel="noopener noreferrer">
-            ${icon("building")}${t("nav.orgLogin")}
+          <a class="btn btn--outline btn--sm" href="${active === "partners" ? "index.html" : "partners.html"}">
+            ${icon("building")}${t(active === "partners" ? "partners.backShort" : "nav.orgLogin")}
           </a>
         </div>
       </div>

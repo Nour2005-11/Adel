@@ -12,6 +12,7 @@ const PAGES = {
   case: () => import("./pages/case.js"),
   track: () => import("./pages/track.js"),
   mine: () => import("./pages/mine.js"),
+  partners: () => import("./pages/partners.js"),
 };
 
 const page = document.body.dataset.page || "home";
@@ -29,7 +30,7 @@ async function render() {
   mod.mount?.(view);
   bindChrome(document);
   applyDocumentLang();
-  const title = t({ home: "nav.cases", case: "nav.case", track: "nav.track", mine: "nav.mine" }[page] || "nav.cases");
+  const title = t({ home: "nav.cases", case: "nav.case", track: "nav.track", mine: "nav.mine", partners: "nav.orgLogin" }[page] || "nav.cases");
   document.title = `${title} · ${t("app.name")} — ${t("give.brandSub")}`;
 }
 

@@ -231,6 +231,39 @@ const DICT = {
   "footer.legal": ["منظومة عَد ل · نسخة تجريبية", "ADL platform · demo build"],
   "footer.demoNote": ["لا تُدخل معلومات حقيقية", "Do not enter real information"],
 
+  /* Partners */
+  "partners.eyebrow": ["للمؤسسات الشريكة", "For partner organisations"],
+  "partners.title": ["البوابة العامة للمتبرعين، ونظام العمليات للمؤسسات.", "A public portal for donors, an operations system for partners."],
+  "partners.lead": [
+    "المتبرع يرى هنا حالات موثّقة ويختار أسرته ويتابع وصول تبرعه. فريق العمل داخل المؤسسات الشريكة يعمل على نظام العمليات: استقبال الحالات، الزيارات الميدانية، مطابقة التعهدات، وتوثيق التسليم.",
+    "Donors see verified cases here, choose a family and follow their gift. Partner teams work in the operations system: intake, field visits, pledge matching and delivery evidence.",
+  ],
+  "partners.existing": ["مؤسسة شريكة بالفعل", "Already a partner"],
+  "partners.existingText": [
+    "الدخول إلى نظام العمليات بالحساب الذي أنشأه فريق عَد ل لمؤسستك. إن نسيت كلمة المرور، تواصل مع منسّق الشراكة.",
+    "Sign in to the operations system with the account the ADL team created for your organisation. If you lost your password, contact your partnership coordinator.",
+  ],
+  "partners.signIn": ["الدخول إلى نظام العمليات", "Open the operations system"],
+  "partners.signInNote": ["يفتح في نافذة جديدة", "Opens in a new tab"],
+  "partners.join": ["مؤسسة جديدة", "New organisation"],
+  "partners.joinText": [
+    "نبدأ بمؤسسة واحدة في كل منطقة، لنضمن أن كل حالة على البوابة مرّت بزيارة ميدانية حقيقية. الانضمام يبدأ بجلسة تعريفية ثم اتفاقية تنسيق.",
+    "We start with one partner per district, so every case on the portal has had a real field visit. Onboarding starts with an intro session, then a coordination agreement.",
+  ],
+  "partners.joinStep1": ["جلسة تعريفية (45 دقيقة) مع فريق عَد ل", "A 45-minute intro session with the ADL team"],
+  "partners.joinStep2": ["مراجعة ملف الشراكة ونطاق العمل", "Review the partnership file and scope"],
+  "partners.joinStep3": ["تدريب فريق الميدان على إدخال الحالات", "Field-team training on case intake"],
+  "partners.brief": ["ملف الشراكة (صفحة واحدة)", "Partnership brief (one page)"],
+  "partners.briefText": ["المشكلة، الحل، آلية وصول التبرع، ونموذج الشراكة على صفحة واحدة.", "The problem, the solution, how money reaches the family, and the partnership model on one page."],
+  "partners.briefCta": ["تحميل الملف", "Download the brief"],
+  "partners.contact": ["للتواصل والانضمام", "To get in touch"],
+  "partners.contactText": [
+    "أرسل اسم المؤسسة والمنطقة التي تعمل فيها، وسنعود إليك خلال ثلاثة أيام عمل.",
+    "Send your organisation's name and the district you work in; we reply within three working days.",
+  ],
+  "partners.back": ["العودة إلى بوابة المتبرعين", "Back to the donor portal"],
+  "partners.backShort": ["بوابة المتبرعين", "Donor portal"],
+
   /* Misc */
   "state.loading": ["جارٍ التحميل…", "Loading…"],
   "state.error": ["تعذّر تحميل البيانات. حدّث الصفحة.", "Could not load the data. Please refresh."],
