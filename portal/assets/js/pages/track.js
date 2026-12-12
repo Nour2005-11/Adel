@@ -4,7 +4,7 @@
 import { t, L } from "../i18n.js";
 import { icon } from "../icons.js";
 import { esc, money, num, fmtDate, fmtDateTime, param } from "../core.js";
-import { source, caseById, STAGES, DEMO_TRACKS } from "../data.js";
+import { source, caseById, STAGES, DEMO_TRACKS, apiMode } from "../data.js";
 
 function statusPill(status) {
   const tone = status === "done" ? "ok" : status === "active" ? "info" : "neutral";
@@ -70,7 +70,7 @@ function proofPanel(record) {
 }
 
 function recordHtml(record) {
-  const c = caseById(record.caseId);
+  const c = record.case || caseById(record.caseId);
   return `<div class="stack u-mt-5">
     <div class="grid-2">
       <div class="panel">
@@ -79,8 +79,8 @@ function recordHtml(record) {
           <p class="code-chip">${esc(record.code)}</p>
           ${
             c
-              ? `<p class="u-mt-3"><a href="case.html?id=${encodeURIComponent(c.id)}">${esc(L(c.title))} ${icon("arrow-left")}</a></p>
-                 <p class="u-xs u-muted u-mt-2">${esc(c.id)} · ${t(`region.${c.region}`)}</p>`
+              ? `<p class="u-mt-3"><a href="case.html?id=${encodeURIComponent(c.id)}">${esc(c.title ? L(c.title) : L(c.headline))} ${icon("arrow-left")}</a></p>
+                 <p class="u-xs u-muted u-mt-2">${esc(c.id)} · ${t(`region.${c.region || c.regionId}`)}</p>`
               : ""
           }
           <dl class="u-mt-4" style="display:grid;gap:10px;margin:0">
@@ -125,7 +125,7 @@ export function render() {
         <div class="field">
           <span class="field__label">${t("track.demo")}</span>
           <div class="u-row u-wrap">
-            ${Object.keys(DEMO_TRACKS).map((code) => `<button class="chip" type="button" data-demo="${code}">${code}</button>`).join("")}
+            ${apiMode() ? "" : Object.keys(DEMO_TRACKS).map((code) => `<button class="chip" type="button" data-demo="${code}">${code}</button>`).join("")}
           </div>
         </div>
       </form>

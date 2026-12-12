@@ -1,15 +1,19 @@
 /* ==========================================================================
    عَد ل — بوابة المتبرع · Data source (swap point)
 
-   Every screen reads through `source` at the bottom of this file. Today it
-   serves curated demo records; when the Laravel endpoints land (see
-   docs/donor-portal/README.md) only those methods change.
+   Every screen reads through `source` at the bottom of this file. When
+   `window.ADL_PORTAL_API` (assets/js/config.js) points at the Laravel API,
+   `source` reads live cases, writes pledges and resolves tracking codes;
+   otherwise it serves the curated demo records below. A failed API call
+   falls back to the demo data so a presentation never shows an empty page.
 
    Privacy rules baked into the shape of this data:
    - No real names, phones, national IDs or exact addresses — ever.
    - A case is only public after a partner organisation's field visit.
    - Illustrations stand in for photographs of people.
    ========================================================================== */
+
+import { fmtDate } from "./core.js";
 
 const bi = (ar, en) => ({ ar, en });
 
@@ -424,76 +428,253 @@ function randomCode() {
   return `ADL-${out}`;
 }
 
+/* --------------------------- Local (demo) source ------------------------- */
+function localList({ region = "", category = "", q = "", sort = "need" } = {}) {
+  const needle = q.trim().toLowerCase();
+  const text = (c) => [c.title.ar, c.title.en, c.summary.ar, c.summary.en, c.family.ar, c.family.en, c.id].join(" ").toLowerCase();
+
+  const rows = CASES.filter((c) => !region || c.region === region)
+    .filter((c) => !category || c.category === category)
+    .filter((c) => !needle || text(c).includes(needle));
+
+  const key = {
+    need: (c) => -c.score,
+    gap: (c) => -(c.target - c.raised),
+    urgent: (c) => c.daysLeft,
+  }[sort] || ((c) => -c.score);
+
+  return [...rows].sort((a, b) => key(a) - key(b));
+}
+
+function localPledge({ caseId, amount, method = "cash", contact = "", anonymous = false }) {
+  const c = caseById(caseId);
+  if (!c) throw new Error("NOT_FOUND");
+  if (!(Number(amount) > 0)) throw new Error("INVALID_AMOUNT");
+  const pledge = {
+    code: randomCode(),
+    caseId: c.id,
+    amount: Math.min(Math.round(Number(amount)), remainingOf(c)),
+    method,
+    contact,
+    anonymous,
+    createdAt: new Date().toISOString(),
+  };
+  writePledges([pledge, ...readPledges()]);
+  return pledge;
+}
+
+function localTracking(code) {
+  const clean = String(code || "").trim().toUpperCase();
+  const seeded = DEMO_TRACKS[clean];
+  if (seeded) return seeded;
+  const mine = readPledges().find((p) => p.code === clean);
+  if (!mine) return null;
+  return {
+    ...mine,
+    method: bi("محاكاة دفع (نسخة تجريبية)", "Simulated payment (demo)"),
+    stages: [
+      { key: "received", status: "done", at: mine.createdAt, by: bi("منظومة عَد ل", "ADL platform"), note: bi("تم تسجيل تعهدك وربطه بالحالة.", "Your pledge was recorded and linked to the case.") },
+      { key: "verified", status: "active", at: null, by: bi("المؤسسة الشريكة", "Partner organisation"), note: bi("تراجع المؤسسة الشريكة الحالة خلال 24 ساعة عادةً.", "The partner organisation usually reviews the case within 24 hours.") },
+      { key: "procured", status: "pending", at: null, by: null, note: "" },
+      { key: "delivered", status: "pending", at: null, by: null, note: "" },
+      { key: "confirmed", status: "pending", at: null, by: null, note: "" },
+    ],
+    proof: null,
+  };
+}
+
+/* ----------------------------- API plumbing ------------------------------ */
+/* Set window.ADL_PORTAL_API (or <meta name="adl-portal-api">) to the API
+   origin, e.g. "https://adl-backend-80a1.onrender.com/api/v1". Empty means
+   the portal runs on the curated demo data below. When set, every read goes
+   to the backend and falls back to the demo data only if the API is
+   unreachable — a presentation never shows an empty page. */
+const CONFIGURED = (
+  (typeof window !== "undefined" && window.ADL_PORTAL_API) ||
+  (typeof document !== "undefined" && document.querySelector('meta[name="adl-portal-api"]')?.content) ||
+  ""
+).replace(/\/+$/, "");
+
+export const apiMode = () => CONFIGURED !== "";
+
+const CACHE_KEY = "adl.portal.cases.cache";
+const CACHE_TTL = 60 * 1000; // a newly published case appears within a minute
+
+async function apiGet(path) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 8000);
+  try {
+    const res = await fetch(CONFIGURED + path, { headers: { Accept: "application/json" }, signal: ctrl.signal });
+    const json = await res.json().catch(() => null);
+    if (!res.ok || json?.error) throw new Error(json?.error?.message || `HTTP ${res.status}`);
+    return json;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function apiPost(path, body) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 15000);
+  try {
+    const res = await fetch(CONFIGURED + path, {
+      method: "POST",
+      headers: { Accept: "application/json", "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: ctrl.signal,
+    });
+    const json = await res.json().catch(() => null);
+    if (!res.ok || json?.error) throw new Error(json?.error?.message || `HTTP ${res.status}`);
+    return json;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const asText = (value) => (value && typeof value === "object" ? value : bi(value || "", value || ""));
+
+/** Backend case shape → the shape the pages render. */
+function fromApiCase(a) {
+  return {
+    id: a.id,
+    region: a.region,
+    category: a.category,
+    family: bi(a.alias, a.alias),
+    familySize: a.familySize ?? 1,
+    children: a.children ?? 0,
+    title: a.headline || bi("", ""),
+    summary: a.summary || bi("", ""),
+    story: a.story || bi("", ""),
+    factors: a.factors || [],
+    score: a.score ?? 0,
+    band: a.band || bandOf(a.score ?? 0),
+    verifiedBy: ORGS[a.verifiedBy] || asText(a.verifiedBy),
+    lastVisit: a.lastVisitAt ? fmtDate(a.lastVisitAt) : "—",
+    needs: a.needs || [],
+    target: a.target ?? 0,
+    raised: a.raised ?? 0,
+    daysLeft: a.daysLeft ?? 0,
+    donors: a.donors ?? 0,
+    delivery: a.deliveryMode === "cash"
+      ? bi("دعم نقدي عبر المؤسسة الشريكة", "Cash support through the partner")
+      : bi("تسليم عيني عبر مؤسسة شريكة", "In-kind delivery via partner organisation"),
+    updatedAt: a.updatedAt,
+  };
+}
+
+/** Backend tracking shape → the shape the tracker renders. */
+function fromApiTracking(t) {
+  return {
+    code: t.code,
+    caseId: t.case?.id || "",
+    case: t.case || null,
+    amount: t.amount,
+    currency: t.currency,
+    anonymous: true,
+    createdAt: t.createdAt,
+    method: bi("بوابة الدفع", "Payment gateway"),
+    stages: (t.stages || []).map((s) => ({ key: s.key, status: s.status, at: s.at, by: s.by, note: s.note })),
+    proof: t.proof,
+  };
+}
+
 /* ------------------------- Data source (swap point) ---------------------- */
 export const source = {
+  /** "live" when the portal reads the backend, "demo" otherwise. */
+  mode: CONFIGURED ? "live" : "demo",
+
   async stats() {
+    if (CONFIGURED) {
+      try {
+        const totals = (await apiGet("/portal/cases?pageSize=1"))?.meta?.totals;
+        if (totals) {
+          return {
+            cases: totals.cases ?? 0,
+            people: totals.people ?? 0,
+            children: totals.children ?? 0,
+            raised: totals.raised ?? 0,
+          };
+        }
+      } catch {
+        /* fall through to the demo figures */
+      }
+    }
     return caseStats();
   },
 
-  async listCases({ region = "", category = "", q = "", sort = "need" } = {}) {
-    const needle = q.trim().toLowerCase();
-    const text = (c) => [c.title.ar, c.title.en, c.summary.ar, c.summary.en, c.family.ar, c.family.en, c.id].join(" ").toLowerCase();
+  async listCases(filters = {}) {
+    const plain = !filters.q && !filters.region && !filters.category;
+    if (CONFIGURED) {
+      try {
+        const cached = plain ? JSON.parse(sessionStorage.getItem(CACHE_KEY) || "null") : null;
+        const rows = cached && Date.now() - cached.ts < CACHE_TTL
+          ? cached.rows
+          : (await apiGet(`/portal/cases?${new URLSearchParams({
+              pageSize: 50,
+              ...(filters.region ? { region: filters.region } : {}),
+              ...(filters.category ? { category: filters.category } : {}),
+              ...(filters.q ? { q: filters.q } : {}),
+              ...(filters.sort ? { sort: filters.sort } : {}),
+            })}`)).data.map(fromApiCase);
 
-    let rows = CASES.filter((c) => !region || c.region === region)
-      .filter((c) => !category || c.category === category)
-      .filter((c) => !needle || text(c).includes(needle));
-
-    const key = {
-      need: (c) => -c.score,
-      gap: (c) => -(c.target - c.raised),
-      urgent: (c) => c.daysLeft,
-    }[sort] || ((c) => -c.score);
-
-    rows = [...rows].sort((a, b) => key(a) - key(b));
-    return rows;
+        if (plain) sessionStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), rows }));
+        return rows;
+      } catch {
+        return localList(filters);
+      }
+    }
+    return localList(filters);
   },
 
   async getCase(id) {
+    if (CONFIGURED) {
+      try {
+        return fromApiCase((await apiGet(`/portal/cases/${encodeURIComponent(id)}`)).data);
+      } catch {
+        return caseById(id);
+      }
+    }
     return caseById(id);
   },
 
   async createPledge({ caseId, amount, method = "cash", contact = "", anonymous = false }) {
-    const c = caseById(caseId);
-    if (!c) throw new Error("NOT_FOUND");
-    if (!(Number(amount) > 0)) throw new Error("INVALID_AMOUNT");
-    const pledge = {
-      code: randomCode(),
-      caseId: c.id,
-      amount: Math.min(Math.round(Number(amount)), remainingOf(c)),
-      method,
-      contact,
-      anonymous,
-      createdAt: new Date().toISOString(),
-    };
-    writePledges([pledge, ...readPledges()]);
-    return pledge;
+    if (CONFIGURED) {
+      const json = await apiPost("/portal/pledges", { caseId, amount, method, contact, anonymous });
+      const pledge = {
+        code: json.data.code,
+        caseId,
+        amount: json.data.amount,
+        method,
+        anonymous,
+        createdAt: new Date().toISOString(),
+        live: true,
+      };
+      writePledges([pledge, ...readPledges()]);
+      return pledge;
+    }
+    return localPledge({ caseId, amount, method, contact, anonymous });
   },
 
   async getTracking(code) {
-    const clean = String(code || "").trim().toUpperCase();
-    const seeded = DEMO_TRACKS[clean];
-    if (seeded) return seeded;
-    const mine = readPledges().find((p) => p.code === clean);
-    if (!mine) return null;
-    return {
-      ...mine,
-      method: bi("محاكاة دفع (نسخة تجريبية)", "Simulated payment (demo)"),
-      stages: [
-        { key: "received", status: "done", at: mine.createdAt, by: bi("منظومة عَد ل", "ADL platform"), note: bi("تم تسجيل تعهدك وربطه بالحالة.", "Your pledge was recorded and linked to the case.") },
-        { key: "verified", status: "active", at: null, by: bi("المؤسسة الشريكة", "Partner organisation"), note: bi("تراجع المؤسسة الشريكة الحالة خلال 24 ساعة عادةً.", "The partner organisation usually reviews the case within 24 hours.") },
-        { key: "procured", status: "pending", at: null, by: null, note: "" },
-        { key: "delivered", status: "pending", at: null, by: null, note: "" },
-        { key: "confirmed", status: "pending", at: null, by: null, note: "" },
-      ],
-      proof: null,
-    };
+    if (CONFIGURED) {
+      try {
+        return fromApiTracking((await apiGet(`/portal/tracking/${encodeURIComponent(String(code).trim().toUpperCase())}`)).data);
+      } catch {
+        return localTracking(code);
+      }
+    }
+    return localTracking(code);
   },
 
   async myPledges() {
-    return readPledges().map((p) => ({ ...p, case: caseById(p.caseId) }));
+    const rows = readPledges();
+    return Promise.all(
+      rows.map(async (p) => ({ ...p, case: (p.live ? await this.getCase(p.caseId) : null) || caseById(p.caseId) }))
+    );
   },
 
   async clearPledges() {
     writePledges([]);
+    sessionStorage.removeItem(CACHE_KEY);
   },
 };

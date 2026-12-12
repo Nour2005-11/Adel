@@ -45,7 +45,19 @@ source.getTracking(code)
 source.myPledges()
 ```
 
-اليوم ترجع بيانات تجريبية وتخزّن التعهدات في `localStorage`. عند تفعيل الـ API تُستبدل بنداءات `fetch` إلى `/api/v1/portal/*` — العقد الكامل في [docs/donor-portal](../docs/donor-portal/README.md).
+مصدر البيانات يُحدَّد من ملف واحد: `assets/js/config.js`.
+
+```js
+window.ADL_PORTAL_API = "";                                      // بيانات تجريبية
+window.ADL_PORTAL_API = "https://api.example.org/api/v1";        // بيانات حيّة
+```
+
+- **فارغ:** البوابة تعمل على الحالات التجريبية الثمانية وتخزّن التعهدات في `localStorage`.
+- **معيّن:** كل قراءة تذهب إلى `/portal/cases` و`/portal/cases/{id}` و`/portal/tracking/{code}`، والتعهّد يُسجَّل عبر `POST /portal/pledges`. العقد الكامل في [docs/donor-portal](../docs/donor-portal/README.md).
+- **الاحتياط:** إذا لم يستجب الـ API خلال 8 ثوانٍ، تعرض الصفحة البيانات التجريبية بدل صفحة فارغة.
+- **التحديث:** قائمة الحالات تُحفظ في `sessionStorage` لمدة 60 ثانية فقط؛ الحالة المنشورة تظهر للمتبرع خلال دقيقة من نشرها (status = published) دون أي نشر جديد للبوابة.
+
+لا يوجد ملفات تبني ولا خطوة نشر للواجهة: تعديل `config.js` هو كل التغيير المطلوب لتحويل البوابة من عرض تجريبي إلى بوابة متصلة بالباك إند.
 
 ## رموز التتبّع التجريبية
 

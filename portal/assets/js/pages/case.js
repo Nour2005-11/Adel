@@ -131,7 +131,7 @@ function confirmHtml(pledge) {
 export function render() {
   if (!current) return `<div class="wrap"><p class="section u-muted">${t("common.loading")}</p></div>`;
   const c = current;
-  const org = ORGS[c.verifiedBy] || { ar: "—", en: "—" };
+  const org = typeof c.verifiedBy === "object" ? c.verifiedBy : ORGS[c.verifiedBy] || { ar: "—", en: "—" };
 
   return `<div class="wrap">
     <nav class="breadcrumb" aria-label="breadcrumb">

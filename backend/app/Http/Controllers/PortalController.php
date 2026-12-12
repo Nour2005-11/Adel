@@ -52,6 +52,8 @@ class PortalController extends Controller
         return Api::page($page, fn (DonationCase $c) => $this->publicCase($c), [
             'totals' => [
                 'cases' => DonationCase::published()->count(),
+                'people' => (int) DonationCase::published()->sum('family_size'),
+                'children' => (int) DonationCase::published()->sum('children'),
                 'raised' => (float) DonationCase::published()->sum('raised_amount'),
             ],
         ]);
