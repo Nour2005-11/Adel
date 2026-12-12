@@ -46,7 +46,7 @@ function needsTable(c) {
       </tbody>
       <tfoot>
         <tr>
-          <td colspan="3" data-label="${t("case.total")}">${t("case.total")}</td>
+          <td colspan="3">${t("case.total")}</td>
           <td class="num" data-label="${t("case.total")}">${money(c.target)}</td>
         </tr>
       </tfoot>
@@ -189,7 +189,45 @@ export function render() {
 
       <aside>${panel(c)}</aside>
     </div>
+
+    <div class="donate-bar" data-bar>
+      <div>
+        <p class="donate-bar__label">${t("donate.remaining")}</p>
+        <p class="donate-bar__amount money">${money(remainingOf(c))}</p>
+      </div>
+      <button class="btn btn--green" type="button" data-bar-cta>${t("donate.title")}</button>
+    </div>
   </div>`;
+}
+
+/** Keeps the pledge button within thumb reach while the story scrolls by. */
+function bindDonateBar(root, panelEl) {
+  const bar = root.querySelector("[data-bar]");
+  if (!bar) return;
+  document.body.classList.add("has-donate-bar");
+
+  const cta = bar.querySelector("[data-bar-cta]");
+  cta.addEventListener("click", () => {
+    panelEl.scrollIntoView({ behavior: "smooth", block: "center" });
+    panelEl.querySelector("[data-custom]")?.focus({ preventScroll: true });
+  });
+
+  let ticking = false;
+  const update = () => {
+    ticking = false;
+    if (bar.hidden) return;
+    const r = panelEl.getBoundingClientRect();
+    const onScreen = r.top < window.innerHeight && r.bottom > 0;
+    bar.classList.toggle("is-visible", window.scrollY > 240 && !onScreen);
+  };
+  const onScroll = () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(update);
+  };
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", onScroll, { passive: true });
+  update();
 }
 
 export function mount(root) {
@@ -210,6 +248,8 @@ export function mount(root) {
 function bind(root, c) {
   const box = root.querySelector("[data-donate]");
   if (!box) return;
+
+  bindDonateBar(root, box);
 
   let amount = 0;
   const custom = box.querySelector("[data-custom]");
@@ -233,6 +273,7 @@ function bind(root, c) {
     })
   );
 
+  const bar = root.querySelector("[data-bar]");
   box.querySelector("[data-submit]").addEventListener("click", async () => {
     if (!amount) {
       custom.focus();
@@ -251,6 +292,8 @@ function bind(root, c) {
         contact: box.querySelector("[data-contact]").value.trim(),
       });
       box.outerHTML = confirmHtml(pledge);
+      bar?.classList.remove("is-visible");
+      if (bar) bar.hidden = true;
     } catch {
       btn.disabled = false;
       alert(t("donate.error"));

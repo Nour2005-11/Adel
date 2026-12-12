@@ -1713,3 +1713,200 @@ button {
   unicode-bidi: isolate;
   white-space: nowrap;
 }
+
+/* ------------------------- Responsive refinements -------------------------
+   Second pass over the small end: the 320–430px range is where a charity
+   rep will first open this on a phone, so the header has to stay on one
+   line, the filters have to fit without pushing the first case off screen,
+   and the pledge button has to stay within thumb reach on the case page.
+   ------------------------------------------------------------------------ */
+.btn {
+  white-space: nowrap;
+}
+
+@media (max-width: 430px) {
+  .site-head__inner {
+    min-height: 66px;
+    gap: var(--s3);
+  }
+  .brand__mark {
+    width: 38px;
+    height: 38px;
+    padding: 3px;
+  }
+  .brand__name {
+    font-size: var(--fs-md);
+  }
+  .brand__sub {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+  .site-head__actions .btn {
+    font-size: var(--fs-2xs);
+    padding: 6px 9px;
+    gap: 4px;
+  }
+  .site-head__actions .btn svg {
+    display: none;
+  }
+  .mobile-nav__inner {
+    gap: var(--s4);
+  }
+  .mobile-nav a {
+    font-size: var(--fs-sm);
+  }
+}
+
+@media (max-width: 345px) {
+  .brand__sub {
+    display: none;
+  }
+  .brand__mark {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+/* Filters: one swipeable row of categories, then a two-column field grid */
+@media (max-width: 640px) {
+  .filters {
+    grid-template-columns: 1fr 1fr;
+    padding: var(--s3);
+    gap: var(--s3);
+  }
+  .filters .search-field,
+  .filters__row {
+    grid-column: 1 / -1;
+  }
+  .filters .field {
+    min-width: 0;
+  }
+  .filters__row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    margin-inline: calc(var(--s3) * -1);
+    padding-inline: var(--s3);
+  }
+  .filters__row::-webkit-scrollbar {
+    display: none;
+  }
+  .filters__row .chip {
+    flex: 0 0 auto;
+  }
+  .filters .select {
+    padding-inline: var(--s2);
+    font-size: var(--fs-sm);
+  }
+}
+
+/* Needs table: the total row reads as one line, not a label + a duplicate */
+@media (max-width: 640px) {
+  .table tfoot tr {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--s4);
+    padding: var(--s3) var(--s4);
+    border: 0;
+  }
+  .table tfoot td {
+    padding: 0;
+    background: transparent;
+  }
+  .table tfoot td::before {
+    content: none;
+  }
+}
+
+/* Sticky pledge bar on the case page (phones and small tablets only) */
+.donate-bar {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 40;
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: var(--s3) var(--s4) calc(var(--s3) + env(safe-area-inset-bottom, 0px));
+  background: var(--surface);
+  border-block-start: 1px solid var(--border-strong);
+  box-shadow: 0 -8px 24px rgba(11, 42, 74, 0.08);
+  transform: translateY(110%);
+  transition: transform var(--dur) var(--ease);
+}
+
+.donate-bar.is-visible {
+  transform: none;
+}
+
+.donate-bar__label {
+  font-size: var(--fs-2xs);
+  color: var(--ink-3);
+}
+
+.donate-bar__amount {
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  color: var(--navy);
+}
+
+@media (max-width: 900px) {
+  .donate-bar {
+    display: flex;
+  }
+  body.has-donate-bar {
+    padding-block-end: 92px;
+  }
+}
+
+/* Headings wrap in balanced lines, so a two-word orphan never sits alone */
+.hero h1,
+.section__title,
+.panel__title,
+.case-card__title,
+.confirm__title {
+  text-wrap: balance;
+}
+
+@media (max-width: 430px) {
+  .topstrip__note {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+  .topstrip__inner {
+    gap: var(--s3);
+  }
+}
+
+/* Thumbs, not cursors: every control clears 44px on phones */
+@media (max-width: 640px) {
+  .btn {
+    min-height: 46px;
+  }
+  .btn--sm {
+    min-height: 40px;
+  }
+  .chip {
+    min-height: 38px;
+  }
+  .amount-btn {
+    min-height: 46px;
+  }
+  .lang-btn {
+    min-height: 30px;
+    padding: 5px 10px;
+  }
+  .select,
+  .input {
+    min-height: 46px;
+  }
+  .check-row input {
+    width: 20px;
+    height: 20px;
+  }
+}
