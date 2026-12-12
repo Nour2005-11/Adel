@@ -17,41 +17,36 @@ function navLinks(active, cls = "") {
 }
 
 export function header(active = "home") {
-  return `<div class="topstrip">
-      <div class="wrap topstrip__inner">
-        <span class="topstrip__note">${icon("shield")}${t("give.topnote")}</span>
-        <span class="topstrip__actions">
-          <button class="lang-btn" type="button" data-lang>
-            ${icon("languages")}${t("app.name") === "ADL" ? "العربية" : "English"}
-          </button>
-        </span>
-      </div>
-    </div>
-    <header class="site-head">
+  const back = active === "partners";
+  return `<header class="site-head">
       <div class="wrap site-head__inner">
-        <a class="brand" href="index.html" aria-label="${t("app.name")}">
-          <img class="brand__mark" src="assets/img/logo.webp" alt="" width="46" height="46" />
-          <span>
+        <a class="brand" href="index.html" aria-label="${t("app.name")} — ${t("give.brandSub")}">
+          <img class="brand__mark" src="assets/img/logo.webp" alt="" width="44" height="44" />
+          <span class="brand__text">
             <span class="brand__name">${t("app.name")}</span>
             <span class="brand__sub">${t("give.brandSub")}</span>
           </span>
         </a>
         <nav class="site-nav" aria-label="${t("nav.menu")}">${navLinks(active)}</nav>
         <div class="site-head__actions">
-          <a class="btn btn--outline btn--sm" href="${active === "partners" ? "index.html" : "partners.html"}">
-            ${icon("building")}${t(active === "partners" ? "partners.backShort" : "nav.orgLogin")}
+          <button class="lang-btn" type="button" data-lang aria-label="${t("nav.menu")}">
+            ${icon("languages")}<span>${t("app.name") === "ADL" ? "العربية" : "English"}</span>
+          </button>
+          <a class="head-link" href="${back ? "index.html" : "partners.html"}">
+            ${t(back ? "partners.backShort" : "nav.orgLogin")}${icon("arrow-left")}
           </a>
         </div>
       </div>
-    </header>
-    <div class="mobile-nav">
-      <nav class="wrap mobile-nav__inner" aria-label="${t("nav.menu")}">${navLinks(active)}</nav>
-    </div>`;
+      <div class="mobile-nav">
+        <nav class="wrap mobile-nav__inner" aria-label="${t("nav.menu")}">${navLinks(active)}</nav>
+      </div>
+    </header>`;
 }
 
 export function footer() {
   return `<footer class="site-foot">
     <div class="wrap">
+      <p class="site-foot__topnote">${icon("shield")}${t("give.topnote")}</p>
       <div class="site-foot__grid">
         <div>
           <div class="site-foot__brand">

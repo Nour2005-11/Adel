@@ -262,7 +262,7 @@ const DICT = {
     "Send your organisation's name and the district you work in; we reply within three working days.",
   ],
   "partners.back": ["العودة إلى بوابة المتبرعين", "Back to the donor portal"],
-  "partners.backShort": ["بوابة المتبرعين", "Donor portal"],
+  "partners.backShort": ["المتبرعين", "Donors"],
 
   /* Misc */
   "state.loading": ["جارٍ التحميل…", "Loading…"],
