@@ -11,6 +11,12 @@ return [
         'lock_minutes' => 15,
         'refresh_cookie' => 'adl_refresh',
         'refresh_in_body' => (bool) env('ADL_REFRESH_IN_BODY', false),
+        // The frontend and the API live on different hosts in the demo (GitHub Pages +
+        // Render), where the HttpOnly cookie is unreliable: Chrome drops SameSite=None
+        // cookies in third-party contexts and Safari blocks them outright. In that case
+        // the refresh token is returned in the response body as well, and api.js keeps
+        // it next to the access token. Turn this off once both share one domain.
+        'cross_site_refresh' => (bool) env('ADL_CROSS_SITE_REFRESH', true),
     ],
 
     'duplicates' => [

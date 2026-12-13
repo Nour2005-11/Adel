@@ -85,7 +85,7 @@ class AuthController extends Controller
         $request->user()->tokens()->delete();
 
         return Api::ok(['loggedOut' => true])
-            ->withCookie(Cookie::create(config('adl.auth.refresh_cookie'))->withExpires(1)->withPath('/api'));
+            ->withCookie($this->refreshCookie(Cookie::create(config('adl.auth.refresh_cookie'))->withExpires(1)));
     }
 
     public function me(Request $request): JsonResponse
@@ -103,19 +103,39 @@ class AuthController extends Controller
 
         $cookie = Cookie::create($cfg['refresh_cookie'], $refresh->plainTextToken)
             ->withExpires(now()->addDays($cfg['refresh_ttl_days']))
-            ->withPath('/api')
-            ->withHttpOnly(true)
-            ->withSecure(request()->isSecure())
-            ->withSameSite(request()->isSecure() ? 'none' : 'lax');
+            ->withHttpOnly(true);
+        $cookie = $this->refreshCookie($cookie);
+
+        // Cross-site deployments cannot rely on the cookie (see config/adl.php), so the
+        // refresh token also travels in the body when the caller comes from another origin.
+        $inBody = $cfg['refresh_in_body'] || ($cfg['cross_site_refresh'] && $this->isCrossSite(request()));
 
         return Api::ok([
             'user' => Present::user($user),
             'accessToken' => $access->plainTextToken,
             'tokenType' => 'Bearer',
             'expiresIn' => $cfg['access_ttl_minutes'] * 60,
-            // The HttpOnly cookie is the intended carrier; exposing it in the body is a dev convenience
-            // for cross-site setups without HTTPS (ADL_REFRESH_IN_BODY=false in production).
-            'refreshToken' => config('adl.auth.refresh_in_body') ? $refresh->plainTextToken : null,
+            'refreshToken' => $inBody ? $refresh->plainTextToken : null,
         ])->withCookie($cookie);
+    }
+
+    /**
+     * Same cookie policy on issue and on logout: path /api so it is only sent to the API,
+     * Secure + SameSite=None on HTTPS (required for cross-site XHR), lax on plain-HTTP local dev.
+     */
+    private function refreshCookie(Cookie $cookie): Cookie
+    {
+        $secure = request()->isSecure();
+
+        return $cookie->withPath('/api')->withSecure($secure)->withSameSite($secure ? 'none' : 'lax');
+    }
+
+    /** True when the browser request originates from a host other than this API's host. */
+    private function isCrossSite(Request $request): bool
+    {
+        $origin = $request->headers->get('Origin') ?: $request->headers->get('Referer');
+        $host = $origin ? parse_url($origin, PHP_URL_HOST) : null;
+
+        return $host !== null && ! in_array($host, [$request->getHost(), 'localhost', '127.0.0.1'], true);
     }
 }

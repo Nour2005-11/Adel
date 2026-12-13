@@ -716,8 +716,11 @@ function overviewPanel(h) {
         iconName: "user",
         body: `<dl class="dl">
           <dt>${t("profile.fileId")}</dt><dd class="num">${h.id}</dd>
-          <dt>${t("profile.nationalId")}</dt><dd class="num" dir="ltr">${h.nid} <span class="badge badge--neutral">${t("common.masked")}</span></dd>
-          <dt>${t("reg.phone")}</dt><dd class="num" dir="ltr">${h.phone}</dd>
+          <dt>${t("profile.nationalId")}</dt>
+          <dd class="num" dir="ltr"><span data-pii-id>${esc(h.nid)}</span>
+            ${String(h.nid).includes("•") ? `<span class="badge badge--neutral" data-pii-badge>${t("common.masked")}</span>` : ""}</dd>
+          <dt>${t("reg.phone")}</dt>
+          <dd class="num" dir="ltr"><span data-pii-phone>${esc(h.phone)}</span></dd>
           <dt>${t("common.region")}</dt><dd>${regionName(h.region)}</dd>
           <dt>${t("reg.size")}</dt><dd class="num">${h.size}</dd>
           <dt>${t("reg.housing")}</dt><dd>${HOUSING[h.housing]?.ar}</dd>
@@ -726,7 +729,13 @@ function overviewPanel(h) {
           <dt>${t("reg.fatherOrphaned")}</dt><dd>${h.fatherOrphaned ? t("common.yes") : t("common.no")}</dd>
           <dt>${t("profile.consent")}</dt><dd>${badge(t("profile.consentYes"), "success")}</dd>
           <dt>${t("profile.createdBy")}</dt><dd>${esc(h.createdBy || "—")} · ${fmtDate(h.created)}</dd>
-        </dl>`,
+        </dl>
+        ${canRole(["super_admin", "org_admin", "manager", "reviewer", "field_officer"]) && String(h.nid).includes("•")
+          ? `<div class="u-row u-row--wrap u-mt-3" style="gap:8px;align-items:center" data-reveal-row>
+               <button class="btn btn--outline btn--sm" data-reveal>${icon("eye")}${t("profile.reveal")}</button>
+               <span class="u-xs u-muted">${t("profile.maskedHint")}</span>
+             </div>`
+          : ""}`,
       })}
     </div>
     <div class="u-col" style="gap:16px">
@@ -962,7 +971,7 @@ function profileView(ctx) {
       <div class="identity__meta u-mt-1">
         <span class="num">${h.id}</span><span>·</span><span>${regionName(h.region)}</span><span>·</span>
         <span>${t("profile.memberCount", { n: h.size })}</span><span>·</span>
-        <span class="num" dir="ltr">${h.phone}</span>
+        <span class="num" dir="ltr" data-pii-head-phone>${esc(h.phone)}</span>
       </div>
       <div class="u-row u-row--wrap u-mt-2" style="gap:6px">
         ${priorityPill(h.score, h.band, { critical: BANDS.critical.ar, high: BANDS.high.ar, medium: BANDS.medium.ar, low: BANDS.low.ar })}
@@ -999,6 +1008,37 @@ function mountProfile(root, ctx) {
       host.innerHTML = panels[btn.getAttribute("data-tab")];
     });
   });
+
+  // Delegated so it keeps working after a tab switch re-renders the panel.
+  root.addEventListener("click", (e) => {
+    if (!e.target.closest("[data-reveal]")) return;
+    e.preventDefault();
+    confirmDialog({
+      title: t("profile.revealTitle"),
+      text: t("profile.revealText"),
+      confirmLabel: t("profile.reveal"),
+      requireReason: true,
+      reasonLabel: t("profile.revealReason"),
+      placeholder: t("profile.revealPlaceholder"),
+      onConfirm: async (reason) => {
+        try {
+          const data = await actions.revealHousehold(h.id, reason);
+          qsa("[data-pii-id]", root).forEach((el) => (el.textContent = data.nationalId || "—"));
+          qsa("[data-pii-phone]", root).forEach((el) => (el.textContent = data.phone || "—"));
+          qsa("[data-pii-badge]", root).forEach((el) => {
+            el.className = "badge badge--gold";
+            el.textContent = t("profile.revealed");
+          });
+          qsa("[data-pii-head-phone]", root).forEach((el) => (el.textContent = data.phone || "—"));
+          qsa("[data-reveal-row]", root).forEach((row) => row.remove());
+          toast(t("profile.revealed"));
+        } catch (err) {
+          toast(apiMessage(err), "error");
+        }
+      },
+    });
+  });
+
   qs("[data-print]", root)?.addEventListener("click", () => window.print());
 
   // SRS §10.4 "قابلية الاعتراض": any household can ask, through staff, to be re-assessed.

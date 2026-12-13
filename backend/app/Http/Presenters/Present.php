@@ -94,8 +94,11 @@ final class Present
     {
         return match ($u->role) {
             'distribution' => 'partial',
-            'manager' => 'masked',
-            default => 'full',
+            // Need-to-know: identifiers are masked for every operating role, field officers
+            // and reviewers included. The full value is only returned by
+            // POST /households/{id}/reveal, which requires a reason and writes an audit entry.
+            'sys_admin' => 'full',
+            default => 'masked',
         };
     }
 

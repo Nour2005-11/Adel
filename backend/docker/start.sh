@@ -4,10 +4,19 @@ set -e
 
 cd /var/www/html
 
-# 1. Application key — set APP_KEY in the host's variables to keep tokens stable.
+# 1. Application key.
+# APP_KEY encrypts the national IDs and phone numbers at rest. A temporary key makes
+# every previously stored value unreadable on the next boot, so with real data it is
+# mandatory: set ADL_REQUIRE_APP_KEY=true and the container refuses to start without it.
 if [ -z "$APP_KEY" ]; then
+  if [ "${ADL_REQUIRE_APP_KEY:-false}" = "true" ]; then
+    echo "[adl] FATAL: APP_KEY is not set. Refusing to start with real data (ADL_REQUIRE_APP_KEY=true)."
+    exit 1
+  fi
   export APP_KEY="$(php artisan key:generate --show --no-ansi)"
-  echo "[adl] WARNING: APP_KEY was not provided; generated a temporary one. Add it to the service variables."
+  echo "[adl] WARNING: APP_KEY was not provided; generated a temporary one."
+  echo "[adl] WARNING: anything already encrypted in the database becomes unreadable on the next boot."
+  echo "[adl] WARNING: set APP_KEY in the service variables (demo only until then)."
 fi
 
 php artisan config:clear >/dev/null 2>&1 || true
@@ -17,7 +26,8 @@ php artisan storage:link >/dev/null 2>&1 || true
 echo "[adl] Running migrations..."
 php artisan migrate --force
 
-# 3. Demo data on the first boot only (skip with ADL_SEED=false).
+# 3. Demo data on the first boot only. Always set ADL_SEED=false on a deployment that
+# holds real households, so synthetic families never mix with real ones.
 if [ "${ADL_SEED:-true}" = "true" ]; then
   if php -r '
       $dsn = sprintf("pgsql:host=%s;port=%s;dbname=%s", getenv("DB_HOST") ?: "127.0.0.1", getenv("DB_PORT") ?: "5432", getenv("DB_DATABASE") ?: "adl");

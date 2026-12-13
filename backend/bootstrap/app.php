@@ -30,6 +30,14 @@ return Application::configure(basePath: dirname(__DIR__))
             'active' => EnsureActiveAccount::class,
         ]);
         $middleware->api(prepend: [SecurityHeaders::class]);
+        // Hosted behind Cloudflare/Render: TLS terminates at the edge, so without
+        // trusting the forwarding headers Laravel sees plain HTTP. That produced a
+        // non-Secure, SameSite=Lax refresh cookie, which browsers drop on
+        // cross-site calls — so sessions died after the 15-minute access token.
+        $middleware->trustProxies(at: env('TRUSTED_PROXIES') ?: '*', headers:
+            Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_HOST |
+            Request::HEADER_X_FORWARDED_PORT | Request::HEADER_X_FORWARDED_PROTO |
+            Request::HEADER_X_FORWARDED_PREFIX);
         // API guests get a JSON 401 — never a redirect to a (non-existent) login page (found by OWASP ZAP).
         $middleware->redirectGuestsTo(fn (Request $r) => $r->is('api/*') ? null : '/login');
         // The refresh token cookie is read raw by /auth/refresh.
