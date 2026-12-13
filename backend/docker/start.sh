@@ -26,6 +26,26 @@ php artisan storage:link >/dev/null 2>&1 || true
 echo "[adl] Running migrations..."
 php artisan migrate --force
 
+# 2b. Donor-facing cases. These are published on the public pages, so they are seeded
+# separately from the operational demo data and only when the table is empty — a
+# redeploy never duplicates them, and ADL_SEED=false keeps them out of real data.
+if [ "${ADL_SEED:-true}" = "true" ]; then
+  if php -r '
+      $dsn = sprintf("pgsql:host=%s;port=%s;dbname=%s", getenv("DB_HOST") ?: "127.0.0.1", getenv("DB_PORT") ?: "5432", getenv("DB_DATABASE") ?: "adl");
+      try {
+          $pdo = new PDO($dsn, getenv("DB_USERNAME"), getenv("DB_PASSWORD"), [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+          exit(((int) $pdo->query("SELECT COUNT(*) FROM giving_cases")->fetchColumn()) > 0 ? 0 : 1);
+      } catch (Throwable $e) {
+          exit(1);
+      }
+  '; then
+    echo "[adl] Giving cases already present."
+  else
+    echo "[adl] Seeding donor-facing cases..."
+    php artisan db:seed --class=GivingCaseSeeder --force || echo "[adl] Giving cases seeding failed; continuing."
+  fi
+fi
+
 # 3. Demo data on the first boot only. Always set ADL_SEED=false on a deployment that
 # holds real households, so synthetic families never mix with real ones.
 if [ "${ADL_SEED:-true}" = "true" ]; then
