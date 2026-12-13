@@ -21,6 +21,7 @@ import * as notifications from "./pages/notifications.js";
 import * as reports from "./pages/reports.js";
 import * as admin from "./pages/admin.js";
 import * as states from "./pages/states.js";
+import * as giving from "./pages/giving.js";
 
 const root = qs("#app");
 
@@ -443,6 +444,12 @@ setUnauthorizedHandler(() => {
 
 /* --------------------------------- Routes --------------------------------- */
 route("/", guarded(welcome, null, "public"), { layout: "public", module: welcome });
+/* Donor side — no account, no household data. */
+route("/cases", guarded(giving.casesList, null, "public"), { layout: "public", module: giving.casesList });
+route("/cases/:id", guarded(giving.caseDetail, null, "public"), { layout: "public", module: giving.caseDetail });
+route("/track", guarded(giving.track, null, "public"), { layout: "public", module: giving.track });
+route("/track/:code", guarded(giving.track, null, "public"), { layout: "public", module: giving.track });
+
 route("/login", guarded(auth, null, "auth"), { layout: "auth", module: auth });
 route("/access-request", guarded(auth, null, "auth"), { layout: "auth", module: auth });
 route("/activate-account", guarded(auth, null, "auth"), { layout: "auth", module: auth });

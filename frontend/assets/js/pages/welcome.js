@@ -38,6 +38,7 @@ export function render() {
         </span>
       </a>
       <nav class="public-nav__links" aria-label="primary">
+        <a href="/cases" data-link style="font-weight:700;color:var(--c-primary)">${t("giving.nav.cases")}</a>
         <a href="#platform">${t("welcome.nav.platform")}</a>
         <a href="#how">${t("welcome.nav.how")}</a>
         <a href="#impact">${t("welcome.nav.impact")}</a>
@@ -56,8 +57,8 @@ export function render() {
           <h1>${t("welcome.title1")} <em>${t("welcome.titleAccent")}</em>${t("welcome.title2") ? ` ${t("welcome.title2")}` : ""}</h1>
           <p class="hero__lead">${t("welcome.lead")}</p>
           <div class="hero__cta">
-            <a class="btn btn--primary btn--lg" href="/login" data-link>${t("welcome.ctaPrimary")}${icon("arrow-left")}</a>
-            <a class="btn btn--outline btn--lg" href="#platform">${t("welcome.ctaSecondary")}</a>
+            <a class="btn btn--primary btn--lg" href="/cases" data-link>${t("welcome.ctaDonor")}${icon("arrow-left")}</a>
+            <a class="btn btn--outline btn--lg" href="/login" data-link>${t("welcome.ctaPrimary")}</a>
           </div>
           <p class="hero__note">${icon("lock")}${t("welcome.note")}</p>
         </div>
