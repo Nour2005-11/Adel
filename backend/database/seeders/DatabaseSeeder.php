@@ -55,6 +55,7 @@ class DatabaseSeeder extends Seeder
         Household::active()->chunkById(200, fn ($c) => $c->each(fn ($h) => $dups->scan($h)));
 
         $this->distributions();
+        $this->call(GivingCaseSeeder::class);   // donor-facing demo cases + two tracked pledges
         Auth::forgetUser();   // don't leave the seeding identity behind (it would leak into tests)
         $this->command?->info('Seeded '.Household::count().' households, '.HouseholdMember::count().' members, '
             .AidRecord::count().' aid records, '.DuplicateCandidate::count().' duplicate candidates.');

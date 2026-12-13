@@ -6,6 +6,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CoverageController;
 use App\Http\Controllers\DistributionController;
 use App\Http\Controllers\DuplicateController;
+use App\Http\Controllers\GivingController;
 use App\Http\Controllers\GovernanceController;
 use App\Http\Controllers\HouseholdController;
 use App\Http\Controllers\LookupController;
@@ -33,6 +34,15 @@ Route::prefix('v1')->group(function () {
 
     // ---- public landing page: aggregate totals only ----
     Route::get('public/stats', [ReportController::class, 'publicStats'])->middleware('throttle:api');
+
+    // ---- donor side: browse verified cases, pledge, then follow the tracking code.
+    // No account, no login, and never a household record (protection by design). ----
+    Route::middleware('throttle:api')->group(function () {
+        Route::get('public/cases', [GivingController::class, 'cases']);
+        Route::get('public/cases/{id}', [GivingController::class, 'show']);
+        Route::get('public/donations/{code}', [GivingController::class, 'track']);
+    });
+    Route::post('public/donations', [GivingController::class, 'donate'])->middleware('throttle:login');
 
     // ---- auth (public) ----
     Route::middleware('throttle:login')->group(function () {
@@ -126,6 +136,10 @@ Route::prefix('v1')->group(function () {
 
         // ---- coverage map (aggregated; no household-level data) ----
         Route::get('coverage', [CoverageController::class, 'index'])->middleware('role:sys_admin,org_admin,manager,reviewer,field,viewer');
+
+        // ---- partner confirms delivery on a public case: every donor tracker moves to "delivered" ----
+        Route::post('cases/{id}/deliver', [GivingController::class, 'deliver'])
+            ->middleware('role:sys_admin,org_admin,manager');
 
         // ---- notifications ----
         Route::middleware('role:sys_admin,org_admin,manager')->group(function () {
