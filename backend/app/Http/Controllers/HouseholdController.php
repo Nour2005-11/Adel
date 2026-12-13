@@ -159,6 +159,26 @@ class HouseholdController extends Controller
         ]);
     }
 
+    /**
+     * POST /households/{id}/reveal — the identifiers in clear, on an explicit request.
+     * Lists and profiles only carry the masked form; this is the single door to the full
+     * value, it needs a written reason, and every call lands in the audit log (NFR-02).
+     */
+    public function reveal(Request $request, string $id): JsonResponse
+    {
+        $data = $request->validate(['reason' => 'required|string|min:5|max:500']);
+        $h = $this->find($request->user(), $id);
+
+        Audit::log('كشف بيانات الهوية والاتصال', 'household', $h->id, null, null, $data['reason']);
+
+        return Api::ok([
+            'id' => $h->id,
+            'nationalId' => $h->national_id,
+            'phone' => $h->phone,
+            'revealedAt' => now()->toIso8601String(),
+        ]);
+    }
+
     /** POST /households/check-duplicate — live alert before saving (US-14). */
     public function checkDuplicate(Request $request): JsonResponse
     {

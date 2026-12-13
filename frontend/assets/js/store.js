@@ -504,6 +504,9 @@ export const actions = {
     invalidate(["households", "duplicates"]);
     return r.data;
   },
+  /** Full identifiers against a recorded reason: the backend writes the audit entry. */
+  revealHousehold: (id, reason) =>
+    api.post(`/households/${encodeURIComponent(id)}/reveal`, { reason }).then((r) => r.data),
   recordAid: async (payload) => {
     const r = await api.post("/aid-records", payload);
     invalidate(["aid", "households", "dashboard"]);

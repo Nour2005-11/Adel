@@ -22,8 +22,14 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
 
-    // ---- liveness probe: no DB, no auth, cheap enough to ping every few minutes ----
-    Route::get('health', fn () => response()->json(['data' => ['status' => 'ok', 'time' => now()->toIso8601String()]]));
+    // ---- liveness probe: no DB, no auth, cheap enough to ping every few minutes.
+    // It reports the running version too, so a stale deployment is visible immediately. ----
+    Route::get('health', fn () => response()->json(['data' => [
+        'status' => 'ok',
+        'version' => config('app.version', '1.0.0'),
+        'commit' => env('GIT_SHA') ?: null,
+        'time' => now()->toIso8601String(),
+    ]]));
 
     // ---- public landing page: aggregate totals only ----
     Route::get('public/stats', [ReportController::class, 'publicStats'])->middleware('throttle:api');
@@ -56,6 +62,10 @@ Route::prefix('v1')->group(function () {
             Route::get('households/{id}/audit', [HouseholdController::class, 'audit']);
             Route::get('aid-records', [AidController::class, 'index']);
         });
+
+        // ---- identifiers in clear: masked for everyone else, audited on every reveal ----
+        Route::post('households/{id}/reveal', [HouseholdController::class, 'reveal'])
+            ->middleware('role:sys_admin,org_admin,manager,reviewer,field');
 
         // ---- households: write ----
         Route::middleware('role:sys_admin,org_admin,reviewer,field')->group(function () {

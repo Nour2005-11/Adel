@@ -144,7 +144,7 @@ export function render() {
           <div><div class="stat-band__value num">${stat("organizations")}</div><div class="stat-band__label">${t("welcome.statOrgs")}</div></div>
           <div><div class="stat-band__value num">${stat("regions")}</div><div class="stat-band__label">${t("welcome.statRegions")}</div></div>
           <div><div class="stat-band__value num">${stat("households")}</div><div class="stat-band__label">${t("welcome.statHouseholds")}</div></div>
-          <div><div class="stat-band__value num">6</div><div class="stat-band__label">${t("welcome.statRoles")}</div></div>
+          <div><div class="stat-band__value num">7</div><div class="stat-band__label">${t("welcome.statRoles")}</div></div>
         </div>
 
         <div class="card u-mt-6">

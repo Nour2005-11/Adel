@@ -19,7 +19,16 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => array_filter(explode(',', env('FRONTEND_ORIGINS', 'http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,https://shiraa-hack.vercel.app'))),
+    // The env list is *merged* with the known origins instead of replacing them, so setting
+    // FRONTEND_ORIGINS in production never silently breaks local development.
+    'allowed_origins' => array_values(array_unique(array_filter(array_map('trim', array_merge(
+        [
+            'http://localhost:3000', 'http://127.0.0.1:3000',
+            'http://localhost:5173', 'http://127.0.0.1:5173',
+            'https://nour2005-11.github.io',
+        ],
+        explode(',', (string) env('FRONTEND_ORIGINS', 'https://shiraa-hack.vercel.app'))
+    ))))),
 
     'allowed_origins_patterns' => [],
 
